@@ -270,11 +270,11 @@ const Showcase: React.FC = () => {
           {/* Electric Specification Image */}
           <SpecificationImage>
             <img
-              src="/images/electric-specifications-1280.webp"
-              srcSet="/images/electric-specifications-640.webp 640w, /images/electric-specifications-960.webp 960w, /images/electric-specifications-1280.webp 1280w"
+              src="/images/electric-specifications-v2-1060.webp"
+              srcSet="/images/electric-specifications-v2-640.webp 640w, /images/electric-specifications-v2-960.webp 960w, /images/electric-specifications-v2-1060.webp 1060w"
               sizes="(max-width: 1200px) calc(100vw - 40px), 1160px"
-              width={1280}
-              height={720}
+              width={1060}
+              height={598}
               loading="lazy"
               decoding="async"
               alt="Electric Bike Specifications"
