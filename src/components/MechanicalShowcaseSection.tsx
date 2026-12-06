@@ -1,7 +1,7 @@
 import React from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
-import { Container, SectionTitle } from '../styles/GlobalStyles'
+import { Container } from '../styles/GlobalStyles'
 
 const ShowcaseSection = styled.section`
   padding: 80px 0;
@@ -33,7 +33,7 @@ const ShowcaseLeft = styled.div`
 `
 
 const ShowcaseImage = styled.div`
-  background: url('/Banner3.jpg') center/cover;
+  background: #1a1a1a;
   border-radius: 20px;
   padding: 3rem;
   text-align: center;
@@ -44,14 +44,27 @@ const ShowcaseImage = styled.div`
   align-items: center;
   justify-content: center;
 
+  & > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  & > :not(img) {
+    z-index: 2;
+  }
+
   &::before {
     content: '';
     position: absolute;
+    z-index: 1;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.4);
+    background: rgba(0, 0, 0, 0.6);
     border-radius: 20px;
   }
 
@@ -186,6 +199,7 @@ const Showcase: React.FC = () => {
           <ShowcaseContent>
             <ShowcaseLeft>
               <ShowcaseImage>
+                <img src="/images/home-commute.webp" alt="" width={1440} height={1075} loading="lazy" decoding="async" {...{ fetchpriority: "low" }} />
                 <Badge>NEW</Badge>
                 <i className="fas fa-bicycle"></i>
               </ShowcaseImage>
@@ -232,7 +246,7 @@ const Showcase: React.FC = () => {
           
           {/* Mechanical Specification Image */}
           <SpecificationImage>
-            <img src="/Mechanic Specification.jpeg" alt="Mechanical Bike Specifications" />
+            <img src="/Mechanic Specification.jpeg" width={1280} height={720} loading="lazy" decoding="async" alt="Mechanical Bike Specifications" />
           </SpecificationImage>
         </ShowcaseContainer>
       </Container>

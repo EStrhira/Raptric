@@ -31,6 +31,15 @@ test('links the homepage test-ride button directly to the contact form', () => {
   );
 });
 
+test('exposes one main landmark and named footer social links', () => {
+  render(<App />);
+  const main = screen.getByRole('main');
+  expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', `#${main.id}`);
+  for (const service of ['Instagram', 'Facebook', 'YouTube']) {
+    expect(screen.getByRole('link', { name: `RAPTRIC on ${service}` })).toBeInTheDocument();
+  }
+});
+
 test('gives missing pages a noindex directive', () => {
   window.history.replaceState({}, '', '/missing-page');
   render(<App />);
@@ -39,6 +48,7 @@ test('gives missing pages a noindex directive', () => {
 });
 
 test('prevents adding a sold-out product and renders its own canonical', async () => {
+  await import('./pages/AccessoryDetail');
   (client.fetch as jest.Mock).mockResolvedValueOnce({
     _id: 'test-lock',
     slug: { current: 'test-lock' },
@@ -59,6 +69,7 @@ test('prevents adding a sold-out product and renders its own canonical', async (
 });
 
 test('keeps the edited quantity when the cart page is reopened', async () => {
+  await import('./pages/Cart');
   addToCart({ id: 'test-lock', name: 'Bicycle lock', category: 'Accessory', price: '500' });
   window.history.replaceState({}, '', '/cart');
   const firstView = render(<App />);

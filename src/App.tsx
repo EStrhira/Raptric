@@ -8,28 +8,28 @@ import AuthErrorBoundary from './components/AuthErrorBoundary'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import SEO from './components/SEO'
-import About from './pages/About'
 import HomePage from './pages/HomePage'
-import Contact from './pages/Contact'
-import Service from './pages/Service'
-import Blog from './pages/Blog'
-import News from './pages/News'
-import Retailers from './pages/Retailers'
-import Reviews from './pages/Reviews'
-import WhyEbikes from './pages/WhyEbikes'
-import PricingPolicy from './components/PricingPolicy'
-import CancellationRefundReplacement from './components/CancellationRefundReplacement'
-import PrivacyPolicy from './components/PrivacyPolicy'
-import ShippingDelivery from './components/ShippingDelivery'
-import TermsConditions from './components/TermsConditions'
-import WarrantyManual from './components/WarrantyManual'
-import WarrantyActivation from './components/WarrantyActivation'
-import SafetyTips from './components/SafetyTips'
-import FAQ from './components/FAQ'
-import Manual from './components/Manual'
 import ProtectedRoute from './components/ProtectedRoute'
-import QRCodePage from './pages/QRCodePage'
 
+const About = lazy(() => import('./pages/About'))
+const Contact = lazy(() => import('./pages/Contact'))
+const Service = lazy(() => import('./pages/Service'))
+const Blog = lazy(() => import('./pages/Blog'))
+const News = lazy(() => import('./pages/News'))
+const Retailers = lazy(() => import('./pages/Retailers'))
+const Reviews = lazy(() => import('./pages/Reviews'))
+const WhyEbikes = lazy(() => import('./pages/WhyEbikes'))
+const PricingPolicy = lazy(() => import('./components/PricingPolicy'))
+const CancellationRefundReplacement = lazy(() => import('./components/CancellationRefundReplacement'))
+const PrivacyPolicy = lazy(() => import('./components/PrivacyPolicy'))
+const ShippingDelivery = lazy(() => import('./components/ShippingDelivery'))
+const TermsConditions = lazy(() => import('./components/TermsConditions'))
+const WarrantyManual = lazy(() => import('./components/WarrantyManual'))
+const WarrantyActivation = lazy(() => import('./components/WarrantyActivation'))
+const SafetyTips = lazy(() => import('./components/SafetyTips'))
+const FAQ = lazy(() => import('./components/FAQ'))
+const Manual = lazy(() => import('./components/Manual'))
+const QRCodePage = lazy(() => import('./pages/QRCodePage'))
 const EBikes = lazy(() => import('./pages/EBikes'))
 const EBikeDetail = lazy(() => import('./pages/EBikeDetail'))
 const Cycles = lazy(() => import('./pages/Cycles'))
@@ -56,8 +56,10 @@ function AppContent() {
     <>
       <GlobalStyle />
       {!isProduct && <SEO path={path} />}
+      {!shouldHideHeader && <a className="skip-link" href="#main-content">Skip to main content</a>}
       {!shouldHideHeader && <Header />}
-      <Suspense fallback={<main><p role="status">Loading page…</p></main>}>
+      <main id="main-content" tabIndex={-1}>
+      <Suspense fallback={<p role="status">Loading page…</p>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/why-ebikes" element={<WhyEbikes />} />
@@ -94,9 +96,10 @@ function AppContent() {
           <Route path="/address/add" element={<ProtectedRoute><AddressForm /></ProtectedRoute>} />
           <Route path="/address/edit/:addressId" element={<ProtectedRoute><AddressForm isEdit={true} /></ProtectedRoute>} />
           <Route path="/raptric" element={<QRCodePage />} />
-          <Route path="*" element={<main className="container"><h1>Page not found</h1><p><a href="/">Return to RAPTRIC</a></p></main>} />
+          <Route path="*" element={<div className="container"><h1>Page not found</h1><p><a href="/">Return to RAPTRIC</a></p></div>} />
         </Routes>
       </Suspense>
+      </main>
       {!shouldHideHeader && <Footer />}
     </>
   )

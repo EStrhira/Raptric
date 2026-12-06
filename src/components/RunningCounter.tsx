@@ -16,7 +16,7 @@ const CounterContainer = styled.div`
   }
 `
 
-const CounterTitle = styled.div`
+const CounterTitle = styled.h2`
   color: #ffffff;
   font-size: 18px;
   font-weight: 700;
@@ -64,7 +64,7 @@ const SpecValue = styled.div<{ $animating?: boolean }>`
   font-weight: 700;
   line-height: 1;
   margin-bottom: 8px;
-  transition: all 0.5s ease;
+  transition: transform 0.5s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -149,12 +149,11 @@ const ProgressBar = styled.div`
   margin-top: 10px;
 `
 
-const ProgressFill = styled.div<{ $progress: number }>`
+const ProgressFill = styled.div`
   height: 100%;
   background: linear-gradient(90deg, #ffffff 0%, #cccccc 100%);
   border-radius: 2px;
-  transition: width 0.5s ease;
-  width: ${props => props.$progress}%;
+  transform-origin: left;
 `
 
 interface CounterProps {
@@ -323,7 +322,7 @@ const RunningCounter: React.FC<CounterProps> = ({ title = "E-BIKE SPECIFICATIONS
         {specs.map((spec, index) => (
           <SpecItem key={index}>
             <SpecIcon>
-              <i className={spec.icon}></i>
+              <i className={spec.icon} aria-hidden="true"></i>
             </SpecIcon>
             <SpecValue $animating={isAnimating}>
               {formatNumber(spec.value)} <span>{spec.unit}</span>
@@ -331,8 +330,8 @@ const RunningCounter: React.FC<CounterProps> = ({ title = "E-BIKE SPECIFICATIONS
             <SpecLabel>{spec.label}</SpecLabel>
             
             {isAnimating && (
-              <ProgressBar>
-                <ProgressFill $progress={(spec.value / spec.target) * 100} />
+              <ProgressBar aria-hidden="true">
+                <ProgressFill style={{ transform: `scaleX(${spec.value / spec.target})` }} />
               </ProgressBar>
             )}
           </SpecItem>

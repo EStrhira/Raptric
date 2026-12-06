@@ -1,7 +1,7 @@
 import React from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
-import { Container, SectionTitle } from '../styles/GlobalStyles'
+import { Container } from '../styles/GlobalStyles'
 
 const ShowcaseSection = styled.section`
   padding: 80px 0;
@@ -57,7 +57,7 @@ const ShowcaseLeft = styled.div`
 `
 
 const ShowcaseImage = styled.div`
-  background: url('/Banner2.jpg') center/cover;
+  background: #1a1a1a;
   border-radius: 20px;
   padding: 3rem;
   text-align: center;
@@ -79,14 +79,27 @@ const ShowcaseImage = styled.div`
     border-radius: 15px;
   }
 
+  & > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  & > :not(img) {
+    z-index: 2;
+  }
+
   &::before {
     content: '';
     position: absolute;
+    z-index: 1;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.4);
+    background: rgba(0, 0, 0, 0.6);
     border-radius: 20px;
   }
 
@@ -213,6 +226,7 @@ const Showcase: React.FC = () => {
           <ShowcaseContent>
             <ShowcaseLeft>
               <ShowcaseImage>
+                <img src="/images/home-ride.webp" alt="" width={1264} height={848} loading="lazy" decoding="async" {...{ fetchpriority: "low" }} />
                 <Badge>NEW</Badge>
                 <i className="fas fa-bicycle"></i>
               </ShowcaseImage>
@@ -255,7 +269,7 @@ const Showcase: React.FC = () => {
           
           {/* Electric Specification Image */}
           <SpecificationImage>
-            <img src="/Electric specification.jpeg" alt="Electric Bike Specifications" />
+            <img src="/Electric specification.jpeg" width={1280} height={720} loading="lazy" decoding="async" alt="Electric Bike Specifications" />
           </SpecificationImage>
         </ShowcaseContainer>
       </Container>

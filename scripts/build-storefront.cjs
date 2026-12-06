@@ -1,6 +1,7 @@
 const { mkdir, readFile, writeFile } = require('node:fs/promises')
 const path = require('node:path')
 const { site, pages, pageSeo, productSeo } = require('../src/lib/catalogSeo')
+const { homeHero } = require('../src/lib/homeHero')
 
 const categories = { ebike: '/ebikes', cycle: '/cycles', accessory: '/accessories' }
 const catalogQuery = `*[_type in ["ebike", "cycle", "accessory"] && defined(slug.current)] | order(name asc) {
@@ -15,11 +16,64 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
 const link = (url, label) => `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`
 const list = links => `<ul>${links.map(item => `<li>${item}</li>`).join('')}</ul>`
 
+// Keep the first paint close to the React hero's geometry so mounting the app
+// does not expand the image into a later LCP candidate.
+const homeShellStyles = `<style>
+  body { margin: 0; padding-top: 100px; color: #fff; background: #000; font: 16px/1.6 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif }
+  .initial-header { position: fixed; inset: 0 0 auto; z-index: 2; height: 100px; padding: 16px 20px; box-sizing: border-box; background: #000 }
+  .initial-header img { display: block; width: auto; height: 40px }
+  .initial-hero { position: relative; min-height: 100vh; display: grid; align-items: center; box-sizing: border-box; padding: 60px 40px }
+  .initial-hero img, .initial-hero::after { position: absolute; inset: 0; width: 100%; height: 100% }
+  .initial-hero img { object-fit: cover }
+  .initial-hero::after { content: ""; background: linear-gradient(135deg, #000c, #0009 65%); pointer-events: none }
+  .initial-hero-copy { position: relative; z-index: 1; max-width: calc((100% - 4rem) / 2) }
+  .initial-hero h1 { margin: 0 0 1.5rem; font-size: 3.5rem; line-height: 1.2; font-weight: 800; letter-spacing: -.5px }
+  .initial-hero p { margin: 0 0 2rem; font-size: 1.2rem }
+  .initial-hero-actions { display: flex; flex-wrap: wrap; gap: 1rem }
+  .initial-hero-actions a { display: inline-block; padding: 12px 24px; border: 2px solid #fff; border-radius: 6px; color: #fff; font-weight: 600; text-decoration: none }
+  .initial-hero-actions a:first-child { background: #fff; color: #000; border-color: transparent }
+  .initial-home-links { padding: 16px 24px }
+  .initial-home-links a { color: inherit }
+  @media (max-width: 1024px) { .initial-hero { padding: 50px 30px } .initial-hero h1 { font-size: 3rem } }
+  @media (max-width: 768px) {
+    .initial-hero { min-height: 90vh; padding: 40px 20px; text-align: center }
+    .initial-hero-copy { max-width: none }
+    .initial-hero h1 { margin-bottom: 1rem; font-size: 2.5rem; line-height: 1.3 }
+    .initial-hero p { margin-bottom: 1.25rem; font-size: 1rem }
+    .initial-hero-actions { justify-content: center; gap: .75rem }
+    .initial-hero-actions a { padding: 10px 20px; font-size: .9rem }
+  }
+  @media (max-width: 480px) {
+    .initial-header img { height: 35px }
+    .initial-hero { min-height: 80vh; padding: 30px 15px }
+    .initial-hero h1 { font-size: 2rem }
+    .initial-hero p { margin-bottom: 1rem; font-size: .9rem }
+    .initial-hero-actions { flex-direction: column; gap: .5rem }
+    .initial-hero-actions a { padding: 8px 16px; font-size: .85rem }
+  }
+</style>`
+
+function renderHomeShell(links) {
+  const { title, subtitle, image } = homeHero
+  return `<header class="initial-header"><a href="/"><img src="/RAPTRIC_R_LOGO.png" alt="RAPTRIC" width="1250" height="1048"></a></header>
+    <main><section class="initial-hero">
+      <img alt="" src="${image.src}" srcset="${image.srcSet}" sizes="${image.sizes}" width="${image.width}" height="${image.height}" fetchpriority="high">
+      <div class="initial-hero-copy">
+        <h1>${escapeHtml(title)}</h1>
+        <p>${escapeHtml(subtitle)}</p>
+        <div class="initial-hero-actions">${link(homeHero.primaryButtonLink, homeHero.primaryButtonText)}${link(homeHero.secondaryButtonLink, homeHero.secondaryButtonText)}</div>
+      </div>
+    </section><nav class="initial-home-links" aria-label="Shop and contact">${links}</nav></main>`
+}
+
 function render(template, meta, main) {
   const title = `${meta.title} | RAPTRIC`
   const tag = (attr, key, value) => `<meta data-rh="true" ${attr}="${key}" content="${escapeHtml(value)}">`
+  const isHome = meta.canonical === site + '/'
   const head = [
     `<title>${escapeHtml(title)}</title>`,
+    isHome && `<link rel="preload" as="image" type="image/webp" imagesrcset="${escapeHtml(homeHero.image.srcSet)}" imagesizes="${homeHero.image.sizes}" fetchpriority="high">`,
+    isHome && homeShellStyles,
     tag('name', 'description', meta.description),
     tag('name', 'robots', meta.noindex ? 'noindex, follow' : 'index, follow'),
     !meta.noindex && `<link data-rh="true" rel="canonical" href="${escapeHtml(meta.canonical)}">`,
@@ -85,7 +139,8 @@ async function buildStorefront(directory, catalog) {
   const write = async (url, meta, body) => {
     const folder = path.join(directory, url.slice(1))
     await mkdir(folder, { recursive: true })
-    await writeFile(path.join(folder, 'index.html'), render(template, meta, renderMain(meta, body)))
+    const main = url === '/' ? renderHomeShell(body) : renderMain(meta, body)
+    await writeFile(path.join(folder, 'index.html'), render(template, meta, main))
     if (!meta.noindex) indexable.push(meta.canonical)
   }
 

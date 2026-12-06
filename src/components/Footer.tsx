@@ -41,7 +41,7 @@ const FooterContent = styled.div`
   }
 `
 
-const FooterSectionTitle = styled.h3`
+const FooterSectionTitle = styled.h2`
   margin-bottom: 1rem;
   color: #00a652;
   font-size: 1.2rem;
@@ -57,7 +57,7 @@ const FooterSectionTitle = styled.h3`
   }
 `
 
-const FooterSectionSubtitle = styled.h4`
+const FooterSectionSubtitle = styled.h2`
   margin-bottom: 1rem;
   color: #00a652;
   text-align: left;
@@ -123,6 +123,9 @@ const FooterLink = styled(Link)`
 
   @media (max-width: 768px) {
     font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 
   @media (max-width: 480px) {
@@ -145,8 +148,8 @@ const SocialLinks = styled.div`
 `
 
 const SocialLink = styled.a`
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   background: #333;
   border-radius: 50%;
   display: flex;
@@ -157,17 +160,7 @@ const SocialLink = styled.a`
   transition: background-color 0.3s ease;
 
   &:hover {
-    background: #00a652;
-  }
-
-  @media (max-width: 768px) {
-    width: 35px;
-    height: 35px;
-  }
-
-  @media (max-width: 480px) {
-    width: 30px;
-    height: 30px;
+    background: #00743a;
   }
 
   i {
@@ -212,14 +205,14 @@ const Footer: React.FC = () => {
               Mobility Built With Passion <br /> <strong>Vision</strong>: To provide world class personal mobility experience.
             </FooterText>
             <SocialLinks>
-              <SocialLink href="https://instagram.com/rideraptric" target="_blank" rel="noopener noreferrer">
-                <i className="fab fa-instagram"></i>
+              <SocialLink href="https://instagram.com/rideraptric" target="_blank" rel="noopener noreferrer" aria-label="RAPTRIC on Instagram">
+                <i className="fab fa-instagram" aria-hidden="true"></i>
               </SocialLink>
-              <SocialLink href="https://facebook.com/rideraptric" target="_blank" rel="noopener noreferrer">
-                <i className="fab fa-facebook"></i>
+              <SocialLink href="https://facebook.com/rideraptric" target="_blank" rel="noopener noreferrer" aria-label="RAPTRIC on Facebook">
+                <i className="fab fa-facebook" aria-hidden="true"></i>
               </SocialLink>
-              <SocialLink href="https://www.youtube.com/@raptric" target="_blank" rel="noopener noreferrer">
-                <i className="fab fa-youtube"></i>
+              <SocialLink href="https://www.youtube.com/@raptric" target="_blank" rel="noopener noreferrer" aria-label="RAPTRIC on YouTube">
+                <i className="fab fa-youtube" aria-hidden="true"></i>
               </SocialLink>
             </SocialLinks>
           </div>

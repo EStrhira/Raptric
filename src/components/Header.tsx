@@ -42,6 +42,7 @@ const Logo = styled(Link)`
   font-weight: 700;
   text-decoration: none;
   display: flex;
+  min-height: 44px;
   align-items: center;
   justify-content: flex-start;
   flex-shrink: 0;
@@ -93,14 +94,16 @@ const NavMenu = styled.ul<{ $isOpen: boolean }>`
   }
 
   @media (max-width: 768px) {
+    display: ${props => props.$isOpen ? 'flex' : 'none'};
     position: fixed;
-    left: ${props => props.$isOpen ? '0' : '-100%'};
+    left: 0;
     top: 70px;
+    max-height: calc(100dvh - 70px);
+    overflow-y: auto;
     flex-direction: column;
     background-color: #000000;
     width: 100%;
     text-align: center;
-    transition: 0.3s;
     box-shadow: 0 10px 27px rgba(0,0,0,0.05);
     padding: 2rem 0;
     gap: 1rem;
@@ -108,6 +111,7 @@ const NavMenu = styled.ul<{ $isOpen: boolean }>`
 
   @media (max-width: 480px) {
     top: 60px;
+    max-height: calc(100dvh - 60px);
     padding: 1.5rem 0;
     gap: 0.5rem;
   }
@@ -131,7 +135,8 @@ const NavLink = styled(Link)`
   }
 
   @media (max-width: 768px) {
-    margin: 1rem 0;
+    min-height: 44px;
+    justify-content: center;
   }
 `
 
@@ -149,7 +154,8 @@ const DropdownMenu = styled.ul`
   transition: all 0.3s ease;
   z-index: 1000;
 
-  ${NavItem}:hover & {
+  ${NavItem}:hover &,
+  ${NavItem}:focus-within & {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
@@ -163,7 +169,7 @@ const DropdownMenu = styled.ul`
     box-shadow: none;
     background: #1a1a1a;
     margin-top: 0.5rem;
-    padding: 2rem 0;
+    padding: 0.5rem 0;
   }
 `
 
@@ -182,14 +188,26 @@ const DropdownLink = styled(Link)`
     background-color: #1a1a1a;
     color: #cccccc;
   }
+
+  @media (max-width: 768px) {
+    display: flex;
+    order: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
 `
 
 const Hamburger = styled.button<{ $isOpen: boolean }>`
   background: transparent;
   border: 0;
   padding: 8px;
+  width: 44px;
+  height: 44px;
   display: none;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 
   @media (max-width: 768px) {
@@ -199,7 +217,7 @@ const Hamburger = styled.button<{ $isOpen: boolean }>`
   span {
     width: 25px;
     height: 3px;
-    background: #333;
+    background: #fff;
     margin: 3px 0;
     transition: 0.3s;
 
@@ -222,6 +240,8 @@ const CartIcon = styled(Link)`
   color: #ffffff;
   font-size: 1.5rem;
   display: flex;
+  min-width: 44px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   padding: 0.5rem;
@@ -249,7 +269,7 @@ const CartBadge = styled.span`
   position: absolute;
   top: -5px;
   right: -5px;
-  background: #00a652;
+  background: #00743a;
   color: #ffffff;
   font-size: 0.7rem;
   font-weight: 600;
@@ -271,8 +291,12 @@ const CartBadge = styled.span`
 `
 
 const LoginLink = styled(Link)`
-  background: #4285f4;
+  background: #2456b5;
   color: white;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
   border: none;
   padding: 8px 16px;
   border-radius: 4px;
@@ -281,14 +305,14 @@ const LoginLink = styled(Link)`
   transition: background 0.3s ease;
 
   &:hover {
-    background: #3367d6;
+    background: #214996;
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(66, 133, 244, 0.3);
   }
 `;
 
 const DashboardLink = styled(Link)`
-  background: #00a652;
+  background: #00743a;
   color: white;
   border: none;
   padding: 8px 16px;
@@ -296,12 +320,13 @@ const DashboardLink = styled(Link)`
   cursor: pointer;
   display: flex;
   align-items: center;
+  min-height: 44px;
   gap: 0.5rem;
   font-size: 1rem;
   transition: background 0.3s ease;
 
   &:hover {
-    background: #008a45;
+    background: #006632;
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 166, 82, 0.3);
   }
@@ -424,19 +449,24 @@ const Header: React.FC = () => {
 
   return (
     <HeaderContainer>
-      <Nav>
+      <Nav aria-label="Primary">
         <NavContainer>
           <Logo to="/">
-            <img src="/RAPTRIC_R_LOGO.png" alt="RAPTRIC" />
+            <img src="/RAPTRIC_R_LOGO.png" alt="RAPTRIC" width={1250} height={1048} />
           </Logo>
+          <Hamburger type="button" aria-label={isMenuOpen ? "Close navigation" : "Open navigation"} aria-expanded={isMenuOpen} aria-controls="primary-navigation" $isOpen={isMenuOpen} onClick={toggleMenu}>
+            <span></span>
+            <span></span>
+            <span></span>
+          </Hamburger>
           <NavMenuContainer>
-            <NavMenu $isOpen={isMenuOpen}>
+            <NavMenu id="primary-navigation" $isOpen={isMenuOpen}>
             <NavItem>
               <NavLink to="/why-ebikes" onClick={closeMenu}>Why eBikes</NavLink>
             </NavItem>
             <NavItem>
-              <NavLink to="/ebikes">
-                Shop <i className="fas fa-chevron-down"></i>
+              <NavLink to="/ebikes" onClick={closeMenu}>
+                Shop <i className="fas fa-chevron-down" aria-hidden="true"></i>
               </NavLink>
               <DropdownMenu>
                 <DropdownItem><DropdownLink to="/ebikes" onClick={closeMenu}>eBikes</DropdownLink></DropdownItem>
@@ -446,8 +476,8 @@ const Header: React.FC = () => {
             </NavItem>
             
             <NavItem>
-              <NavLink to="/faq">
-                Support <i className="fas fa-chevron-down"></i>
+              <NavLink to="/faq" onClick={closeMenu}>
+                Support <i className="fas fa-chevron-down" aria-hidden="true"></i>
               </NavLink>
               <DropdownMenu>
                 <DropdownItem><DropdownLink to="/faq" onClick={closeMenu}>FAQ</DropdownLink></DropdownItem>
@@ -463,34 +493,29 @@ const Header: React.FC = () => {
               {currentUser && userProfile ? (
                 <UserSection>
                   <DashboardLink to="/dashboard" onClick={closeMenu}>
-                    <i className="fas fa-tachometer-alt"></i>
+                    <i className="fas fa-tachometer-alt" aria-hidden="true"></i>
                     <span>{userProfile.displayName || 'Dashboard'}</span>
                   </DashboardLink>
                   {userProfile.photoURL && (
-                    <UserAvatar src={userProfile.photoURL} alt={userProfile.displayName || 'User'} />
+                    <UserAvatar src={userProfile.photoURL} alt="" width={32} height={32} />
                   )}
                 </UserSection>
               ) : (
                 <LoginLink to="/login" onClick={closeMenu}>
-                  <i className="fas fa-user-circle"></i>
+                  <i className="fas fa-user-circle" aria-hidden="true"></i>
                   Login
                 </LoginLink>
               )}
             </NavItem>
             <NavItem>
               <CartIcon aria-label="Shopping cart" to="/cart" onClick={closeMenu}>
-                <i className="fas fa-shopping-cart"></i>
+                <i className="fas fa-shopping-cart" aria-hidden="true"></i>
                 {cartCount > 0 && <CartBadge>{cartCount}</CartBadge>}
               </CartIcon>
             </NavItem>
             
           </NavMenu>
           </NavMenuContainer>
-          <Hamburger type="button" aria-label={isMenuOpen ? "Close navigation" : "Open navigation"} aria-expanded={isMenuOpen} $isOpen={isMenuOpen} onClick={toggleMenu}>
-            <span></span>
-            <span></span>
-            <span></span>
-          </Hamburger>
         </NavContainer>
       </Nav>
     </HeaderContainer>

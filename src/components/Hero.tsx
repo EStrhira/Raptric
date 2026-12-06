@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import { Hero as HeroType } from '../lib/sanity'
+import { homeHero } from '../lib/homeHero'
 
 const HeroSection = styled.section`
   min-height: 100vh;
@@ -27,42 +28,21 @@ const CarouselContainer = styled.div`
   width: 100%;
   height: 100%;
   z-index: 1;
-`
-
-const CarouselSlide = styled.div<{ $active: boolean }>`
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
   background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
-  opacity: ${props => props.$active ? 1 : 0};
-  transition: opacity 1s ease-in-out;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-`
 
-const CarouselImage = styled.div<{ $imageUrl?: string }>`
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: ${props => props.$imageUrl ? `url(${props.$imageUrl})` : 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)'};
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  
-  &::before {
+  &::after {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.6) 50%, rgba(0, 0, 0, 0.4) 100%);
+    inset: 0;
+    background: linear-gradient(135deg, #000c, #0009 65%);
   }
+`
+
+const CarouselImage = styled.img`
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 `
 
 const HeroContent = styled.div`
@@ -218,37 +198,46 @@ const CarouselIndicators = styled.div`
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 4px;
   z-index: 3;
 
   @media (max-width: 768px) {
     bottom: 20px;
-    gap: 10px;
   }
 
   @media (max-width: 480px) {
     bottom: 15px;
-    gap: 8px;
   }
 `
 
 const Indicator = styled.button<{ $active: boolean }>`
-  width: 12px;
-  height: 12px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
-  border: none;
-  background: ${props => props.$active ? '#ffffff' : 'rgba(255, 255, 255, 0.5)'};
-  cursor: pointer;
-  transition: all 0.3s ease;
 
-  @media (max-width: 480px) {
-    width: 10px;
-    height: 10px;
+  &::before {
+    content: '';
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: ${props => props.$active ? '#fff' : 'rgba(255, 255, 255, 0.6)'};
   }
 
-  &:hover {
-    background: #ffffff;
+  &:hover::before {
+    background: #fff;
   }
+`
+
+const RotationButton = styled.button`
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+  color: #fff;
+  background: #252525;
 `
 
 const CounterContainer = styled.div`
@@ -322,12 +311,12 @@ const ProgressBar = styled.div`
   margin-top: 8px;
 `
 
-const ProgressFill = styled.div<{ $progress: number }>`
+const ProgressFill = styled.div`
   height: 100%;
   background: #ffffff;
   border-radius: 2px;
-  transition: width 0.3s ease;
-  width: ${props => props.$progress}%;
+  transform-origin: left;
+  transition: transform 0.3s ease;
 `
 
 interface SlideData {
@@ -338,7 +327,13 @@ interface SlideData {
   primaryButtonLink: string
   secondaryButtonText: string
   secondaryButtonLink: string
-  imageUrl?: string
+  image: {
+    src: string
+    srcSet?: string
+    sizes?: string
+    width: number
+    height: number
+  }
 }
 
 interface HeroProps {
@@ -347,21 +342,11 @@ interface HeroProps {
 
 const Hero: React.FC<HeroProps> = ({ hero }) => {
   const [currentSlide, setCurrentSlide] = useState(0)
-  const [progress, setProgress] = useState(0)
   const [rotating, setRotating] = useState(false)
 
   // Default carousel slides - you can update these with your images later
   const carouselSlides: SlideData[] = [
-    {
-      id: '1',
-      title: 'eSthira RAPTRIC: The Future of Commuting',
-      subtitle: 'Packed with Cutting-Edge Features for an Unmatched Riding Experience',
-      primaryButtonText: 'Buy Now',
-      primaryButtonLink: '/ebikes',
-      secondaryButtonText: 'Book Test Ride',
-      secondaryButtonLink: '/contact?subject=test-ride#test-ride',
-      imageUrl: '/Banner1.png'
-    },
+    homeHero,
     {
       id: '2',
       title: 'Ride with Confidence',
@@ -370,7 +355,7 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
       primaryButtonLink: '/why-ebikes',
       secondaryButtonText: 'Contact Us',
       secondaryButtonLink: '/contact',
-      imageUrl: '/Banner2.jpg'
+      image: { src: '/images/home-ride.webp', width: 1264, height: 848 }
     },
     {
       id: '3',
@@ -380,7 +365,7 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
       primaryButtonLink: '/why-ebikes',
       secondaryButtonText: 'Learn More',
       secondaryButtonLink: '/why-ebikes',
-      imageUrl: '/Banner3.jpg'
+      image: { src: '/images/home-commute.webp', width: 1440, height: 1075 }
     }
   ]
 
@@ -396,12 +381,6 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
     return () => clearInterval(interval)
   }, [carouselSlides.length, rotating])
 
-  useEffect(() => {
-    // Update progress bar
-    const progressPercentage = ((currentSlide + 1) / carouselSlides.length) * 100
-    setProgress(progressPercentage)
-  }, [currentSlide, carouselSlides.length])
-
   const goToSlide = (index: number) => {
     setCurrentSlide(index)
   }
@@ -410,12 +389,12 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
 
   return (
     <HeroSection aria-label="Featured bicycles" aria-roledescription="carousel" onMouseEnter={() => setRotating(false)} onFocusCapture={event => { if (event.target.id !== "slide-rotation") setRotating(false) }}>
-      <CarouselContainer>
-        {carouselSlides.map((slide, index) => (
-          <CarouselSlide aria-hidden={index !== currentSlide} key={slide.id} $active={index === currentSlide}>
-            <CarouselImage $imageUrl={slide.imageUrl} />
-          </CarouselSlide>
-        ))}
+      <CarouselContainer aria-hidden="true">
+        <CarouselImage
+          {...currentSlideData.image}
+          {...{ fetchpriority: currentSlide === 0 ? 'high' : 'auto' }}
+          alt=""
+        />
       </CarouselContainer>
 
       <HeroContent>
@@ -434,12 +413,13 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
       </HeroContent>
 
       <CarouselIndicators>
-        <button id="slide-rotation" type="button" onClick={() => setRotating(value => !value)}>
+        <RotationButton id="slide-rotation" type="button" onClick={() => setRotating(value => !value)}>
           {rotating ? 'Pause slides' : 'Play slides'}
-        </button>
+        </RotationButton>
         {carouselSlides.map((_, index) => (
           <Indicator
             key={index}
+            type="button"
             aria-label={`Show slide ${index + 1}`}
             aria-pressed={index === currentSlide}
             $active={index === currentSlide}
@@ -448,14 +428,14 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
         ))}
       </CarouselIndicators>
 
-      <CounterContainer>
+      <CounterContainer aria-hidden="true">
         <CounterText>
           <span className="current">{currentSlide + 1}</span>
           <span className="separator">/</span>
           <span className="total">{carouselSlides.length}</span>
         </CounterText>
         <ProgressBar>
-          <ProgressFill $progress={progress} />
+          <ProgressFill style={{ transform: `scaleX(${(currentSlide + 1) / carouselSlides.length})` }} />
         </ProgressBar>
       </CounterContainer>
     </HeroSection>

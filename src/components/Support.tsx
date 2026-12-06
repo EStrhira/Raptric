@@ -59,13 +59,16 @@ const SupportDescription = styled.p`
 `
 
 const SupportLink = styled(Link)`
-  color: #00a652;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #00743a;
   text-decoration: none;
   font-weight: 600;
   transition: color 0.3s ease;
 
   &:hover {
-    color: #008040;
+    color: #005c2d;
   }
 `
 
@@ -105,11 +108,11 @@ const Support: React.FC = () => {
           {supportItems.map((item, index) => (
             <SupportCard key={index}>
               <SupportIcon>
-                <i className={item.icon}></i>
+                <i className={item.icon} aria-hidden="true"></i>
               </SupportIcon>
               <SupportTitle>{item.title}</SupportTitle>
               <SupportDescription>{item.description}</SupportDescription>
-              <SupportLink to={item.link}>Learn More →</SupportLink>
+              <SupportLink to={item.link} aria-label={`Learn more about ${item.title}`}>Learn More →</SupportLink>
             </SupportCard>
           ))}
         </SupportGrid>

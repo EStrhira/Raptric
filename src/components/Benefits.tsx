@@ -64,7 +64,7 @@ const BenefitCard = styled.div`
 const BenefitTitle = styled.h3`
   font-size: 1.3rem;
   margin-bottom: 1rem;
-  color: #00a652;
+  color: #00743a;
 
   @media (max-width: 768px) {
     font-size: 1.2rem;

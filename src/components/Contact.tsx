@@ -129,7 +129,7 @@ const FormTextarea = styled.textarea`
 `
 
 const SubmitButton = styled.button`
-  background: #00a652;
+  background: #00743a;
   color: #fff;
   padding: 12px 24px;
   border: none;
@@ -140,11 +140,11 @@ const SubmitButton = styled.button`
   transition: background-color 0.3s ease;
 
   &:hover {
-    background: #008040;
+    background: #006632;
   }
 
   &:disabled {
-    background: #ccc;
+    background: #6b6b6b;
     cursor: not-allowed;
   }
 `
@@ -165,11 +165,11 @@ const Notification = styled.div<{ $type: 'success' | 'error' | 'info' }>`
   background: ${props => {
     switch (props.$type) {
       case 'success':
-        return '#00a652';
+        return '#00743a';
       case 'error':
-        return '#e74c3c';
+        return '#b42318';
       default:
-        return '#3498db';
+        return '#1d5b89';
     }
   }};
 `

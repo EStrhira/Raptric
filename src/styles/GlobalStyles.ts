@@ -23,6 +23,26 @@ export const GlobalStyle = createGlobalStyle`
     scroll-behavior: smooth;
   }
 
+  .skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 1100;
+    padding: 12px 16px;
+    border-radius: 4px;
+    color: #000;
+    background: #fff;
+    transform: translateY(calc(-100% - 8px));
+
+    &:focus {
+      transform: none;
+    }
+  }
+
+  #main-content {
+    scroll-margin-top: 100px;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     margin-bottom: 1rem;
     font-weight: 600;
