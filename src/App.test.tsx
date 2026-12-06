@@ -31,6 +31,12 @@ test('links the homepage test-ride button directly to the contact form', () => {
   );
 });
 
+test('gives both homepage product showcase links descriptive visible text', () => {
+  render(<App />);
+  expect(screen.getByText('Explore Electric Bikes', { selector: 'a' })).toHaveAttribute('href', '/ebikes');
+  expect(screen.getByText('Explore Mechanical Bikes', { selector: 'a' })).toHaveAttribute('href', '/cycles');
+});
+
 test('exposes one main landmark and named footer social links', () => {
   render(<App />);
   const main = screen.getByRole('main');

@@ -8,13 +8,12 @@ import {
   deleteDoc, 
   query, 
   orderBy, 
+  getFirestore,
   Timestamp 
 } from "firebase/firestore";
-import { 
-  signInWithPopup, 
-  signOut as firebaseSignOut
-} from "firebase/auth";
-import { auth, db, googleProvider } from "./config";
+import app from "./config";
+
+const db = getFirestore(app);
 
 // Interfaces
 export interface UserProfile {
@@ -61,38 +60,6 @@ export interface UserOrder {
 }
 
 class UserService {
-  // AUTHENTICATION METHODS
-  async signInWithGoogle(): Promise<any> {
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      
-      // Create or update user profile
-      const existingProfile = await this.getUser(result.user.uid);
-      if (!existingProfile) {
-        await this.createUser(result.user);
-      }
-      
-      return result.user;
-    } catch (error: any) {
-      console.error('Error signing in with Google:', error);
-      // Ignore popup-closed-by-user error
-      if (error.message && error.message.includes('auth/popup-closed-by-user')) {
-        // Re-throw a silent error that will be caught and ignored by the UI
-        throw new Error('auth/popup-closed-by-user');
-      }
-      throw error;
-    }
-  }
-
-  async signOut(): Promise<void> {
-    try {
-      await firebaseSignOut(auth);
-    } catch (error) {
-      console.error('Error signing out:', error);
-      throw error;
-    }
-  }
-
   // USER OPERATIONS
   async createUser(user: any): Promise<UserProfile> {
     try {

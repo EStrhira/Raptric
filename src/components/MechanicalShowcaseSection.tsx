@@ -240,13 +240,22 @@ const Showcase: React.FC = () => {
                   <span>Ralson/Hartex MTB Tires</span>
                 </FeatureItem>
               </FeatureList>
-              <ShowcaseButton to="/cycles">Learn More</ShowcaseButton>
+              <ShowcaseButton to="/cycles">Explore Mechanical Bikes</ShowcaseButton>
             </ShowcaseRight>
           </ShowcaseContent>
           
           {/* Mechanical Specification Image */}
           <SpecificationImage>
-            <img src="/Mechanic Specification.jpeg" width={1280} height={720} loading="lazy" decoding="async" alt="Mechanical Bike Specifications" />
+            <img
+              src="/images/mechanical-specifications-1280.webp"
+              srcSet="/images/mechanical-specifications-640.webp 640w, /images/mechanical-specifications-960.webp 960w, /images/mechanical-specifications-1280.webp 1280w"
+              sizes="(max-width: 1200px) calc(100vw - 40px), 1160px"
+              width={1280}
+              height={720}
+              loading="lazy"
+              decoding="async"
+              alt="Mechanical Bike Specifications"
+            />
           </SpecificationImage>
         </ShowcaseContainer>
       </Container>

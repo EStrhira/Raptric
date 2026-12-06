@@ -112,7 +112,7 @@ const Support: React.FC = () => {
               </SupportIcon>
               <SupportTitle>{item.title}</SupportTitle>
               <SupportDescription>{item.description}</SupportDescription>
-              <SupportLink to={item.link} aria-label={`Learn more about ${item.title}`}>Learn More →</SupportLink>
+              <SupportLink to={item.link}>View {item.title} →</SupportLink>
             </SupportCard>
           ))}
         </SupportGrid>

@@ -263,13 +263,22 @@ const Showcase: React.FC = () => {
                   Power Lock
                 </FeatureItem>
               </FeatureList>
-              <ShowcaseButton to="/ebikes">Learn More</ShowcaseButton>
+              <ShowcaseButton to="/ebikes">Explore Electric Bikes</ShowcaseButton>
             </ShowcaseRight>
           </ShowcaseContent>
           
           {/* Electric Specification Image */}
           <SpecificationImage>
-            <img src="/Electric specification.jpeg" width={1280} height={720} loading="lazy" decoding="async" alt="Electric Bike Specifications" />
+            <img
+              src="/images/electric-specifications-1280.webp"
+              srcSet="/images/electric-specifications-640.webp 640w, /images/electric-specifications-960.webp 960w, /images/electric-specifications-1280.webp 1280w"
+              sizes="(max-width: 1200px) calc(100vw - 40px), 1160px"
+              width={1280}
+              height={720}
+              loading="lazy"
+              decoding="async"
+              alt="Electric Bike Specifications"
+            />
           </SpecificationImage>
         </ShowcaseContainer>
       </Container>

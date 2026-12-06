@@ -1,9 +1,8 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { User } from 'firebase/auth';
-import { onAuthStateChanged } from 'firebase/auth';
-import { auth, firebaseConfigStatus } from '../firebase/config';
-import UserService, { UserProfile, UserAddress, UserOrder } from '../firebase/userService';
-import EmailAuthService from '../firebase/emailAuth';
+import type { User } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
+import { auth, firebaseConfigStatus, googleProvider } from '../firebase/config';
+import type { UserProfile, UserAddress, UserOrder } from '../firebase/userService';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -59,7 +58,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Sign in with Google
   const signInWithGoogle = async (): Promise<User> => {
     try {
-      const user = await UserService.signInWithGoogle();
+      const { user } = await signInWithPopup(auth, googleProvider);
+      const { default: UserService } = await import('../firebase/userService');
+      const profile = await UserService.getUser(user.uid);
+      if (!profile) await UserService.createUser(user);
       return user;
     } catch (error) {
       console.error('Error signing in with Google:', error);
@@ -70,7 +72,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Sign out
   const signOut = async (): Promise<void> => {
     try {
-      await UserService.signOut();
+      await firebaseSignOut(auth);
     } catch (error) {
       console.error('Error signing out:', error);
       throw error;
@@ -80,6 +82,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Sign in with email and password
   const signInWithEmail = async (email: string, password: string): Promise<User> => {
     try {
+      const { default: EmailAuthService } = await import('../firebase/emailAuth');
       const user = await EmailAuthService.signInWithEmail(email, password);
       return user;
     } catch (error) {
@@ -91,6 +94,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Create account with email and password
   const createAccountWithEmail = async (email: string, password: string, displayName?: string): Promise<User> => {
     try {
+      const { default: EmailAuthService } = await import('../firebase/emailAuth');
       const user = await EmailAuthService.createAccountWithEmail(email, password, displayName);
       return user;
     } catch (error) {
@@ -102,6 +106,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Reset password
   const resetPassword = async (email: string): Promise<void> => {
     try {
+      const { default: EmailAuthService } = await import('../firebase/emailAuth');
       await EmailAuthService.resetPassword(email);
     } catch (error) {
       console.error('Error resetting password:', error);
@@ -114,6 +119,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     if (!currentUser) throw new Error('User not authenticated');
     
     try {
+      const { default: UserService } = await import('../firebase/userService');
       const newAddress = await UserService.addAddress(currentUser.uid, address);
       setUserAddresses(prev => [...prev, newAddress]);
       return newAddress;
@@ -127,6 +133,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const updateAddress = async (addressId: string, updates: Partial<UserAddress>): Promise<void> => {
     try {
       if (!currentUser) return;
+      const { default: UserService } = await import('../firebase/userService');
       await UserService.updateAddress(currentUser.uid, addressId, updates);
       setUserAddresses(prev => 
         prev.map(addr => addr.id === addressId ? { ...addr, ...updates } : addr)
@@ -141,6 +148,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const deleteAddress = async (addressId: string): Promise<void> => {
     try {
       if (!currentUser) return;
+      const { default: UserService } = await import('../firebase/userService');
       await UserService.deleteAddress(currentUser.uid, addressId);
       setUserAddresses(prev => prev.filter(addr => addr.id !== addressId));
     } catch (error) {
@@ -154,6 +162,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     if (!currentUser) return;
 
     try {
+      const { default: UserService } = await import('../firebase/userService');
       const [profile, addresses, orders] = await Promise.all([
         UserService.getUser(currentUser.uid),
         UserService.getAddresses(currentUser.uid),
@@ -176,14 +185,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       return;
     }
 
+    let latestAuthChange = 0;
     try {
       const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        const authChange = ++latestAuthChange;
         console.log('🔍 Auth state changed:', user ? `User ${user.uid}` : 'No user');
         setCurrentUser(user);
         setLoading(true);
 
         if (user) {
           try {
+            const { default: UserService } = await import('../firebase/userService');
             // Get or create user profile
             let profile = await UserService.getUser(user.uid);
             if (!profile) {
@@ -196,11 +208,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               UserService.getOrders(user.uid)
             ]);
 
+            if (authChange !== latestAuthChange) return;
             setUserProfile(profile);
             setUserAddresses(addresses);
             setUserOrders(orders);
             console.log('✅ User data loaded successfully');
           } catch (error) {
+            if (authChange !== latestAuthChange) return;
             console.error('❌ Error loading user data:', error);
             setError('Failed to load user data');
           }
@@ -215,7 +229,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setLoading(false);
       });
 
-      return unsubscribe;
+      return () => {
+        latestAuthChange++;
+        unsubscribe();
+      };
     } catch (error) {
       console.error('❌ Error setting up auth listener:', error);
       setError('Failed to initialize authentication');

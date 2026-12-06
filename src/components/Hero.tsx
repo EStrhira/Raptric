@@ -351,7 +351,7 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
       id: '2',
       title: 'Ride with Confidence',
       subtitle: 'Premium quality, unmatched performance, eco-friendly commute',
-      primaryButtonText: 'Learn More',
+      primaryButtonText: 'Why Ride an E-Bike?',
       primaryButtonLink: '/why-ebikes',
       secondaryButtonText: 'Contact Us',
       secondaryButtonLink: '/contact',
@@ -361,9 +361,9 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
       id: '3',
       title: 'Sustainable Living',
       subtitle: 'Eco-friendly transportation reduces carbon footprint and promotes healthier lifestyles',
-      primaryButtonText: 'Join Movement',
+      primaryButtonText: 'Benefits of Riding an E-Bike',
       primaryButtonLink: '/why-ebikes',
-      secondaryButtonText: 'Learn More',
+      secondaryButtonText: 'Read Our E-Bike Guide',
       secondaryButtonLink: '/why-ebikes',
       image: { src: '/images/home-commute.webp', width: 1440, height: 1075 }
     }
