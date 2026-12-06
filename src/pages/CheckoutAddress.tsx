@@ -2,14 +2,13 @@ import React, { useState } from 'react'
 import styled from 'styled-components'
 import { Container } from '../styles/GlobalStyles'
 import { Link, useNavigate } from 'react-router-dom'
-import { getCart, getCartTotal } from '../utils/cart'
+import { trackProducts } from '../utils/analytics'
+import { getCart, getCartTotal, removePurchasedItems } from '../utils/cart'
 import { useScrollToTop } from '../hooks/useScrollToTop'
 import PaymentButton from '../components/Payment/PaymentButton'
 import { usePayment } from '../context/PaymentContext'
 import { useAuth } from '../context/AuthContext'
 import BUSINESS_INFO from '../constants/businessInfo'
-import UserService, { UserAddress } from '../firebase/userService'
-import { Timestamp } from 'firebase/firestore'
 
 const CheckoutSection = styled.section`
   padding: 80px 0;
@@ -382,8 +381,7 @@ interface FormErrors {
 const CheckoutAddress: React.FC = () => {
   const navigate = useNavigate()
   const { setPaymentSuccess } = usePayment()
-  const { currentUser } = useAuth()
-  const userService = UserService
+  const { currentUser, loading: authLoading } = useAuth()
   const [formData, setFormData] = useState<AddressFormData>({
     // Company Details
     companyName: '',
@@ -411,50 +409,22 @@ const CheckoutAddress: React.FC = () => {
     sameAsBilling: true
   })
 
-  // Check authentication and redirect to login if not authenticated
   React.useEffect(() => {
-    if (!currentUser) {
-      // Save current cart data before redirecting
-      const cartItems = getCart()
-      const cartTotal = getCartTotal()
-      if (cartItems.length > 0) {
-        localStorage.setItem('esthira-cart-backup', JSON.stringify(cartItems))
-        localStorage.setItem('esthira-cart-total-backup', cartTotal.toString())
-      }
-      
-      // Redirect to login with return URL
-      navigate('/login?returnUrl=' + encodeURIComponent('/checkout'))
+    if (!authLoading && !currentUser) {
+      navigate('/login?returnUrl=' + encodeURIComponent('/checkout'), { replace: true })
     }
-  }, [currentUser, navigate])
+  }, [authLoading, currentUser, navigate])
 
+  const [paymentError, setPaymentError] = useState('')
   const [errors, setErrors] = useState<FormErrors>({})
+  const [cartItems, setCartItems] = useState(getCart)
+  const cartTotal = getCartTotal(cartItems)
 
-  const cartItems = getCart()
-  const cartTotal = getCartTotal()
-
-  // Restore cart data if returning from login
   React.useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search)
-    const returnTo = urlParams.get('returnUrl')
-    
-    if (returnTo === '/checkout' && currentUser) {
-      const savedCart = localStorage.getItem('esthira-cart-backup')
-      const savedTotal = localStorage.getItem('esthira-cart-total-backup')
-      
-      if (savedCart && savedTotal) {
-        try {
-          const cartData = JSON.parse(savedCart)
-          const total = parseFloat(savedTotal)
-          localStorage.setItem('esthira-cart', JSON.stringify(cartData))
-          // Clear backup data
-          localStorage.removeItem('esthira-cart-backup')
-          localStorage.removeItem('esthira-cart-total-backup')
-        } catch (error) {
-          console.error('Error restoring cart:', error)
-        }
-      }
-    }
-  }, [currentUser])
+    const syncCart = () => setCartItems(getCart())
+    window.addEventListener('storage', syncCart)
+    return () => window.removeEventListener('storage', syncCart)
+  }, [])
 
   // Scroll to top when page loads or navigates
   useScrollToTop()
@@ -512,184 +482,48 @@ const CheckoutAddress: React.FC = () => {
     // Payment will be handled by PaymentButton
   }
 
-  const handlePaymentSuccess = async (paymentResponse: any) => {
-    if (!currentUser) {
-      return
-    }
-
-    try {
-      // Save addresses to Firebase if user is logged in
-      let billingAddressId = ''
-      let shippingAddressId = ''
-      
-      // Save billing address
-      const billingAddress = await userService.addAddress(currentUser.uid, {
-        type: 'billing',
-        companyName: formData.companyName,
-        firstName: formData.billingFirstName,
-        lastName: formData.billingLastName,
-        email: formData.billingEmail,
-        phone: formData.billingPhone,
-        address: formData.billingAddress,
-        city: formData.billingCity,
-        state: formData.billingState,
-        pincode: formData.billingPincode,
-        country: formData.billingCountry,
-        gst: formData.billingGST,
-        isDefault: true
-      })
-      billingAddressId = billingAddress.id
-
-      // Save shipping address if different from billing
-      if (!formData.sameAsBilling) {
-        const shippingAddress = await userService.addAddress(currentUser.uid, {
-          type: 'shipping',
-          companyName: formData.companyName,
-          firstName: formData.shippingFirstName,
-          lastName: formData.shippingLastName,
-          email: formData.billingEmail,
-          phone: formData.shippingPhone,
-          address: formData.shippingAddress,
-          city: formData.shippingCity,
-          state: formData.shippingState,
-          pincode: formData.shippingPincode,
-          country: formData.shippingCountry,
-          isDefault: false
-        })
-        shippingAddressId = shippingAddress.id
-      }
-
-      // Save order to Firebase
-      if (!currentUser) {
-        throw new Error('User not authenticated');
-      }
-      
-      const order = await userService.createOrder(currentUser.uid, {
-        totalAmount: cartTotal,
-        items: cartItems,
-        billingAddress: {
-          type: 'billing',
-          companyName: formData.companyName,
-          firstName: formData.billingFirstName,
-          lastName: formData.billingLastName,
-          email: formData.billingEmail,
-          phone: formData.billingPhone,
-          address: formData.billingAddress,
-          city: formData.billingCity,
-          state: formData.billingState,
-          pincode: formData.billingPincode,
-          country: formData.billingCountry,
-          gst: formData.billingGST,
-          isDefault: true
-        },
-        shippingAddress: formData.sameAsBilling ? 
-          {
-            type: 'shipping',
-            companyName: formData.companyName,
-            firstName: formData.billingFirstName,
-            lastName: formData.billingLastName,
-            email: formData.billingEmail,
-            phone: formData.billingPhone,
-            address: formData.billingAddress,
-            city: formData.billingCity,
-            state: formData.billingState,
-            pincode: formData.billingPincode,
-            country: formData.billingCountry,
-            isDefault: true
-          } : {
-            type: 'shipping',
-            companyName: formData.companyName,
-            firstName: formData.shippingFirstName,
-            lastName: formData.shippingLastName,
-            email: formData.billingEmail,
-            phone: formData.shippingPhone,
-            address: formData.shippingAddress,
-            city: formData.shippingCity,
-            state: formData.shippingState,
-            pincode: formData.shippingPincode,
-            country: formData.shippingCountry,
-            isDefault: false
-          },
-        status: 'pending' as const,
-        paymentStatus: 'completed' as const
-      })
-
-      // Store payment details with address information
-      const paymentData = {
-        ...paymentResponse,
-        items: cartItems,
-        totalAmount: cartTotal,
-        billingAddress: {
-          type: 'billing',
-          companyName: formData.companyName,
-          firstName: formData.billingFirstName,
-          lastName: formData.billingLastName,
-          email: formData.billingEmail,
-          phone: formData.billingPhone,
-          address: formData.billingAddress,
-          city: formData.billingCity,
-          state: formData.billingState,
-          pincode: formData.billingPincode,
-          country: formData.billingCountry,
-          gst: formData.billingGST,
-          isDefault: true
-        },
-        shippingAddress: formData.sameAsBilling ? 
-          {
-            type: 'shipping',
-            companyName: formData.companyName,
-            firstName: formData.billingFirstName,
-            lastName: formData.billingLastName,
-            email: formData.billingEmail,
-            phone: formData.billingPhone,
-            address: formData.billingAddress,
-            city: formData.billingCity,
-            state: formData.billingState,
-            pincode: formData.billingPincode,
-            country: formData.billingCountry,
-            isDefault: true
-          } : {
-            type: 'shipping',
-            companyName: formData.companyName,
-            firstName: formData.shippingFirstName,
-            lastName: formData.shippingLastName,
-            email: formData.billingEmail,
-            phone: formData.shippingPhone,
-            address: formData.shippingAddress,
-            city: formData.shippingCity,
-            state: formData.shippingState,
-            pincode: formData.shippingPincode,
-            country: formData.shippingCountry,
-            isDefault: false
-          },
-        timestamp: Timestamp.now().toDate().toISOString(),
-        orderNumber: paymentResponse.orderNumber || `ORD-${Date.now()}`
-      }
-
-      // Set payment success data first
-      setPaymentSuccess(paymentData)
-
-      // Small delay to ensure state is updated before navigation
-      setTimeout(() => {
-        navigate('/order-success')
-      }, 100)
-    } catch (error: any) {
-      console.error('Error processing payment success:', error)
-      
-      // More specific error messages
-      if (error.code === 'permission-denied') {
-        alert('Payment successful but there was a permission error saving your order. Please contact support.')
-      } else if (error.code === 'unavailable') {
-        alert('Payment successful but the database is temporarily unavailable. Please try again or contact support.')
-      } else {
-        alert('Payment successful but there was an error saving your order. Please contact support.')
-      }
-    }
+  const billingAddress = {
+    firstName: formData.billingFirstName,
+    lastName: formData.billingLastName,
+    email: formData.billingEmail,
+    phone: formData.billingPhone,
+    address: formData.billingAddress,
+    city: formData.billingCity,
+    state: formData.billingState,
+    pincode: formData.billingPincode,
+    country: formData.billingCountry,
+    companyName: formData.companyName,
+    gst: formData.billingGST
   }
 
-  const handlePaymentFailure = (error: any) => {
-    console.error('Payment failed:', error)
-    // Error handling can be added back if needed
+  const shippingAddress = formData.sameAsBilling ? billingAddress : {
+    firstName: formData.shippingFirstName,
+    lastName: formData.shippingLastName,
+    email: formData.billingEmail,
+    phone: formData.shippingPhone,
+    address: formData.shippingAddress,
+    city: formData.shippingCity,
+    state: formData.shippingState,
+    pincode: formData.shippingPincode,
+    country: formData.shippingCountry,
+    companyName: formData.companyName
+  }
+
+  const handlePaymentSuccess = (order: { orderNumber: string; paymentId: string; totalAmount: number }) => {
+    setPaymentSuccess({
+      id: order.paymentId,
+      orderNumber: order.orderNumber,
+      totalAmount: order.totalAmount,
+      items: cartItems,
+      timestamp: new Date().toISOString()
+    })
+    removePurchasedItems(cartItems)
+    trackProducts('purchase', cartItems, order.paymentId)
+    navigate('/order-success', { replace: true })
+  }
+
+  const handlePaymentFailure = (error: unknown) => {
+    setPaymentError(error instanceof Error ? error.message : 'Unable to confirm payment.')
   }
 
   const isFormValid = () => {
@@ -1035,14 +869,18 @@ const CheckoutAddress: React.FC = () => {
                 </>
               )}
 
+              {paymentError && <p role="alert">{paymentError}</p>}
               <ButtonGroup>
                 <BackButton to="/cart">
                   <i className="fas fa-arrow-left"></i>
                   Back to Cart
                 </BackButton>
                 <PaymentButton
-                  amount={Math.round(cartTotal)}
-                  productName="eSthira Purchase"
+                  amount={cartTotal}
+                  items={cartItems}
+                  getToken={() => currentUser ? currentUser.getIdToken() : Promise.reject(new Error('Sign in to continue.'))}
+                  addresses={{ billingAddress, shippingAddress, sameAsBilling: formData.sameAsBilling }}
+                  productName="RAPTRIC Purchase"
                   productDescription={`Order with ${cartItems.length} item(s)`}
                   customerInfo={{
                     name: currentUser ? `${formData.billingFirstName} ${formData.billingLastName}` : undefined,
@@ -1051,10 +889,10 @@ const CheckoutAddress: React.FC = () => {
                   }}
                   onSuccess={handlePaymentSuccess}
                   onFailure={handlePaymentFailure}
-                  disabled={!currentUser || !isFormValid()}
+                  disabled={!currentUser || !cartItems.length || !isFormValid()}
                   size="large"
                 >
-                  💳 Pay ₹{Math.round(cartTotal).toLocaleString('en-IN')}
+                  💳 Pay ₹{cartTotal.toLocaleString('en-IN')}
                 </PaymentButton>
               </ButtonGroup>
             </Form>
@@ -1068,7 +906,7 @@ const CheckoutAddress: React.FC = () => {
             </SummaryRow>
             <SummaryRow>
               <span>Shipping:</span>
-              <span>Free</span>
+              <Link to="/shipping-delivery">See delivery terms</Link>
             </SummaryRow>
             <SummaryDivider />
             <SummaryTotal>

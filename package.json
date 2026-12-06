@@ -3,18 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@react-oauth/google": "^0.13.4",
     "@sanity/client": "^7.15.0",
     "@sanity/image-url": "^2.0.3",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
-    "@testing-library/user-event": "^13.5.0",
     "@types/jest": "^27.5.2",
     "@types/node": "^16.18.126",
     "@types/styled-components": "^5.1.36",
     "aws-sdk": "^2.1693.0",
     "firebase": "^12.11.0",
+    "firebase-admin": "13.4.0",
     "razorpay": "^2.9.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -26,8 +25,9 @@
     "styled-components": "^5.3.3"
   },
   "scripts": {
+    "dev": "npm start",
     "start": "react-scripts start",
-    "build": "react-scripts build",
+    "build": "react-scripts build && node scripts/build-storefront.cjs",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "netlify:dev": "netlify dev",
@@ -51,11 +51,16 @@
       "last 1 safari version"
     ]
   },
+  "overrides": {
+    "react-scripts": {
+      "typescript": "$typescript"
+    }
+  },
   "devDependencies": {
     "@types/react": "^18.3.28",
     "@types/react-dom": "^18.3.7",
     "@types/react-router-dom": "^5.3.3",
     "ajv": "^8.18.0",
-    "typescript": "^4.9.5"
+    "typescript": "5.9.3"
   }
 }

@@ -86,7 +86,6 @@ export const PaymentProvider: React.FC<{ children: ReactNode }> = ({ children })
   }
 
   const setPaymentSuccess = (payment: any) => {
-    console.log('PaymentContext - Setting payment success:', payment)
     dispatch({ type: 'SET_PAYMENT_SUCCESS', payload: payment })
   }
 

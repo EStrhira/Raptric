@@ -2,8 +2,11 @@ import React, { useState, useEffect } from 'react'
 import styled from 'styled-components'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Container } from '../styles/GlobalStyles'
-import { client, EBike, urlFor } from '../lib/sanity'
+import { client, EBike, urlFor, buildImageUrl } from '../lib/sanity'
 import { Link } from 'react-router-dom'
+import { trackProducts } from '../utils/analytics'
+import SEO from '../components/SEO'
+import { productSeo } from '../lib/catalogSeo'
 import { addToCart } from '../utils/cart'
 import { useScrollToTop } from '../hooks/useScrollToTop'
 
@@ -11,55 +14,6 @@ const EBikeDetailSection = styled.section`
   padding: 80px 0;
   background: #000000;
   min-height: 100vh;
-`
-
-const DetailBanner = styled.div`
-  background: linear-gradient(135deg, #00a652 0%, #008040 100%);
-  color: #ffffff;
-  padding: 2rem 0;
-  text-align: center;
-  margin-bottom: 3rem;
-`
-
-const BannerContent = styled.div`
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  
-  @media (max-width: 768px) {
-    flex-direction: column;
-    text-align: center;
-    gap: 1rem;
-  }
-`
-
-const BannerText = styled.div`
-  flex: 1;
-`
-
-const BannerTitle = styled.h2`
-  font-size: 2rem;
-  font-weight: 700;
-  margin-bottom: 0.5rem;
-  color: #ffffff;
-`
-
-const BannerSubtitle = styled.p`
-  font-size: 1.1rem;
-  opacity: 0.9;
-  margin: 0;
-`
-
-const BannerImage = styled.div`
-  font-size: 3rem;
-  opacity: 0.8;
-  
-  @media (max-width: 768px) {
-    font-size: 2rem;
-  }
 `
 
 const BackButton = styled.button`
@@ -307,34 +261,6 @@ const ImageCounter = styled.div`
     right: 0.5rem;
     padding: 0.5rem 1rem;
     font-size: 0.75rem;
-  }
-`
-
-const GalleryTitle = styled.h3`
-  color: #00a652;
-  font-size: 1.3rem;
-  font-weight: 700;
-  margin-bottom: 1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  
-  i {
-    font-size: 1.1rem;
-    opacity: 0.8;
-  }
-  
-  &::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, rgba(0, 166, 82, 0.3) 0%, transparent 100%);
-  }
-  
-  @media (max-width: 768px) {
-    font-size: 1.1rem;
   }
 `
 
@@ -608,15 +534,29 @@ const EBikeDetail: React.FC = () => {
     setCurrentImageIndex(index)
   }
 
-  const getCurrentImage = () => {
+  const getCurrentImage = (width = 800) => {
     if (ebike?.images && ebike.images.length > 0) {
-      return urlFor(ebike.images[currentImageIndex]).url()
+      return buildImageUrl(ebike.images[currentImageIndex], { width, quality: 75, fit: "max" })
     }
     return null
   }
 
+  useEffect(() => {
+    if (ebike) {
+      trackProducts('view_item', [{
+        id: ebike._id,
+        name: ebike.name,
+        category: 'eBike',
+        price: ebike.discountPrice || ebike.price,
+        quantity: 1
+      }])
+    }
+  }, [ebike])
+
+  const isOutOfStock = ebike?.inStock === false
+
   const handleAddToCart = () => {
-    if (!ebike) return
+    if (!ebike || isOutOfStock) return
     
     // Check if color selection is required and not selected
     if (ebike.colors && ebike.colors.length > 0 && !selectedColor) {
@@ -634,6 +574,7 @@ const EBikeDetail: React.FC = () => {
     }
     
     addToCart(cartItem)
+    trackProducts('add_to_cart', [{ ...cartItem, quantity: 1 }])
     setAddedToCart(true)
     
     setTimeout(() => {
@@ -654,6 +595,7 @@ const EBikeDetail: React.FC = () => {
   if (error || !ebike) {
     return (
       <EBikeDetailSection>
+        <SEO path="/404" title="Product Not Found" noindex />
         <Container>
           <ErrorText>{error || 'eBike not found'}</ErrorText>
           <BackButton onClick={() => navigate('/ebikes')}>
@@ -667,18 +609,8 @@ const EBikeDetail: React.FC = () => {
 
   return (
     <EBikeDetailSection>
-      <DetailBanner>
-        <Container>
-          <BannerContent>
-            <BannerText>
-              <BannerTitle>⚡ {ebike.name}</BannerTitle>
-            </BannerText>
-            <BannerImage>
-              <i className="fas fa-bolt"></i>
-            </BannerImage>
-          </BannerContent>
-        </Container>
-      </DetailBanner>
+      <SEO {...productSeo(`/ebike/${encodeURIComponent(ebike.slug.current)}`, ebike, (ebike.images?.[0] || ebike.image) ? buildImageUrl(ebike.images?.[0] || ebike.image, { width: 1200, quality: 80 }) : undefined)} ogType="product" />
+
       
       <Container>
         <BackButton onClick={() => navigate('/ebikes')}>
@@ -694,17 +626,20 @@ const EBikeDetail: React.FC = () => {
                   <>
                     <CarouselSlide $isActive={true}>
                       <img 
-                        src={getCurrentImage() || ''} 
+                        src={getCurrentImage() || ''}
+                        srcSet={[480, 800, 1200].map(width => `${getCurrentImage(width)} ${width}w`).join(', ')}
+                        sizes="(max-width: 768px) 92vw, 50vw"
+                        decoding="async" 
                         alt={ebike.name || 'eBike image'} 
                       />
                     </CarouselSlide>
                     
                     {ebike.images.length > 1 && (
                       <>
-                        <CarouselButton direction="prev" onClick={(e) => { e.preventDefault(); goToPreviousImage(); }}>
+                        <CarouselButton direction="prev" aria-label="Previous product image" onClick={(e) => { e.preventDefault(); goToPreviousImage(); }}>
                           <i className="fas fa-chevron-left"></i>
                         </CarouselButton>
-                        <CarouselButton direction="next" onClick={(e) => { e.preventDefault(); goToNextImage(); }}>
+                        <CarouselButton direction="next" aria-label="Next product image" onClick={(e) => { e.preventDefault(); goToNextImage(); }}>
                           <i className="fas fa-chevron-right"></i>
                         </CarouselButton>
                         
@@ -712,6 +647,8 @@ const EBikeDetail: React.FC = () => {
                           {ebike.images.map((_, index) => (
                             <Indicator
                               key={index}
+                              aria-label={`Show product image ${index + 1}`}
+                              aria-pressed={index === currentImageIndex}
                               isActive={index === currentImageIndex}
                               onClick={(e) => { e.preventDefault(); goToImage(index); }}
                             />
@@ -751,9 +688,7 @@ const EBikeDetail: React.FC = () => {
                   <span className="regular-price">₹{ebike.price}</span>
                 )}
               </div>
-              <div className="description">
-                {ebike.description}
-              </div>
+
               {selectedColor && (
                 <SelectedColorDisplay>
                   Selected Color: {selectedColor}
@@ -767,6 +702,7 @@ const EBikeDetail: React.FC = () => {
                       <ColorChip 
                         key={index} 
                         selected={selectedColor === color}
+                        aria-pressed={selectedColor === color}
                         onClick={() => setSelectedColor(color)}
                       >
                         {color}
@@ -775,10 +711,15 @@ const EBikeDetail: React.FC = () => {
                   </ColorsList>
                 </ColorsSection>
               )}
-              <BuyButton onClick={handleAddToCart} disabled={addedToCart}>
+              <p role="status">{isOutOfStock ? 'Out of stock' : ebike.inStock === true ? 'In stock' : 'Availability varies'}</p>
+              <p><a href="/shipping-delivery">Delivery</a> · <a href="/cancellation-refund-replacement">Returns</a> · <a href="/pricing-policy">Pricing and taxes</a> · <a href="/warranty">Warranty</a></p>
+              <BuyButton onClick={handleAddToCart} disabled={isOutOfStock || addedToCart}>
                 <i className="fas fa-shopping-cart"></i>
-                {addedToCart ? 'Added to Cart!' : 'Add to Cart'}
+                {isOutOfStock ? 'Out of Stock' : addedToCart ? 'Added to Cart!' : 'Add to Cart'}
               </BuyButton>
+              <div className="description">
+                {ebike.description}
+              </div>
             </EBikeInfo>
           </EBikeHeader>
 
@@ -808,9 +749,9 @@ const EBikeDetail: React.FC = () => {
                 <RelatedCard key={index}>
                   <RelatedImage>
                     {relatedEbike.images && relatedEbike.images.length > 0 ? (
-                      <img src={urlFor(relatedEbike.images[0]).height(300).url()} alt={relatedEbike.name} />
+                      <img loading="lazy" decoding="async" src={urlFor(relatedEbike.images[0]).height(300).url()} alt={relatedEbike.name} />
                     ) : relatedEbike.image ? (
-                      <img src={urlFor(relatedEbike.image).height(300).url()} alt={relatedEbike.name} />
+                      <img loading="lazy" decoding="async" src={urlFor(relatedEbike.image).height(300).url()} alt={relatedEbike.name} />
                     ) : (
                       <i className="fas fa-bicycle"></i>
                     )}

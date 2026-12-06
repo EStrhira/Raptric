@@ -293,6 +293,7 @@ const Accessories: React.FC = () => {
                   )}
                 </AccessoryImage>
                 <AccessoryName>{accessory.name}</AccessoryName>
+                    <p>{accessory.inStock === false ? "Out of stock" : accessory.inStock === true ? "In stock" : "Availability varies"}</p>
                 <AccessoryPrice>
                   {accessory.discountPrice ? (
                     <>

@@ -9,66 +9,69 @@ export interface CartItem {
   tax?: number  // Tax percentage for accessories
 }
 
+const cartStorageKey = 'raptric-cart'
+
+export const cartLineKey = ({ id, selectedColor }: Pick<CartItem, 'id' | 'selectedColor'>) =>
+  JSON.stringify([id, selectedColor || ''])
+
+const saveCart = (items: CartItem[]) => {
+  localStorage.setItem(cartStorageKey, JSON.stringify(items))
+  window.dispatchEvent(new Event('storage'))
+  return items
+}
+
 export const addToCart = (item: Omit<CartItem, 'quantity'>) => {
-  const existingCart = getCart()
-  const existingItemIndex = existingCart.findIndex(cartItem => cartItem.id === item.id)
-  
-  if (existingItemIndex > -1) {
-    existingCart[existingItemIndex].quantity += 1
+  const cart = getCart()
+  const line = cart.find(cartItem => cartLineKey(cartItem) === cartLineKey(item))
+  if (line) {
+    Object.assign(line, item, { quantity: line.quantity + 1 })
   } else {
-    existingCart.push({ ...item, quantity: 1 })
+    cart.push({ ...item, quantity: 1 })
   }
-  
-  localStorage.setItem('raptric-cart', JSON.stringify(existingCart))
-  
-  // Dispatch storage event to update cart count in header
-  window.dispatchEvent(new Event('storage'))
-  return existingCart
+  return saveCart(cart)
 }
 
-export const removeFromCart = (id: string) => {
-  const existingCart = getCart()
-  const updatedCart = existingCart.filter(item => item.id !== id)
-  localStorage.setItem('raptric-cart', JSON.stringify(updatedCart))
-  
-  // Dispatch storage event to update cart count in header
-  window.dispatchEvent(new Event('storage'))
-  return updatedCart
-}
+export const removeFromCart = (key: string) =>
+  saveCart(getCart().filter(item => cartLineKey(item) !== key))
 
-export const updateQuantity = (id: string, quantity: number) => {
-  const existingCart = getCart()
-  const itemIndex = existingCart.findIndex(item => item.id === id)
-  
-  if (itemIndex > -1 && quantity > 0) {
-    existingCart[itemIndex].quantity = quantity
-    localStorage.setItem('raptric-cart', JSON.stringify(existingCart))
-    
-    // Dispatch storage event to update cart count in header
-    window.dispatchEvent(new Event('storage'))
-  }
-  
-  return existingCart
+export const updateQuantity = (key: string, quantity: number) => {
+  const cart = getCart()
+  const line = cart.find(item => cartLineKey(item) === key)
+  if (!line || !Number.isInteger(quantity) || quantity < 1) return cart
+  line.quantity = quantity
+  return saveCart(cart)
 }
 
 export const getCart = (): CartItem[] => {
   if (typeof window === 'undefined') return []
   
-  const savedCart = localStorage.getItem('raptric-cart')
-  return savedCart ? JSON.parse(savedCart) : []
+  const savedCart = localStorage.getItem(cartStorageKey) ?? localStorage.getItem('esthira-cart')
+  try {
+    const items = savedCart ? JSON.parse(savedCart) : []
+    return Array.isArray(items) ? items : []
+  } catch {
+    return []
+  }
 }
 
 export const getCartCount = (): number => {
   return getCart().reduce((total, item) => total + item.quantity, 0)
 }
 
-export const getCartTotal = (): number => {
-  return getCart().reduce((total, item) => {
-    const price = parseFloat(item.price.replace(/[^0-9.-]+/g, ''))
-    return total + (price * item.quantity)
-  }, 0)
-}
+export const getCartTotal = (items: CartItem[] = getCart()): number =>
+  items.reduce((total, item) => {
+    const price = Number(String(item.price).replace(/[^0-9.]/g, ''))
+    return total + Math.round(price * 100) * item.quantity
+  }, 0) / 100
 
 export const clearCart = () => {
-  localStorage.removeItem('raptric-cart')
+  localStorage.removeItem('esthira-cart')
+  saveCart([])
+}
+
+export const removePurchasedItems = (purchased: CartItem[]) => {
+  const quantities = new Map(purchased.map(item => [cartLineKey(item), item.quantity]))
+  saveCart(getCart()
+    .map(item => ({ ...item, quantity: item.quantity - (quantities.get(cartLineKey(item)) || 0) }))
+    .filter(item => item.quantity > 0))
 }

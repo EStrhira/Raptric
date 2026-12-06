@@ -231,9 +231,10 @@ const Footer: React.FC = () => {
               <FooterListItem><FooterLink to="/retailers">Our Retailers</FooterLink></FooterListItem>
               <FooterListItem><FooterLink to="/reviews">Customer Reviews</FooterLink></FooterListItem>
               <FooterListItem><FooterLink to="/safety-tips">Safety Tips</FooterLink></FooterListItem>
-              <FooterListItem><FooterLink to="/FAQ">FAQ</FooterLink></FooterListItem>
+              <FooterListItem><FooterLink to="/faq">FAQ</FooterLink></FooterListItem>
               <FooterListItem><FooterLink to="/manual">Manual</FooterLink></FooterListItem>
-              <FooterListItem><FooterLink to="/blog">Blog</FooterLink></FooterListItem>
+              <FooterListItem><FooterLink to="/blog">Bicycle Guides</FooterLink></FooterListItem>
+              <FooterListItem><FooterLink to="/about">About RAPTRIC</FooterLink></FooterListItem>
               <FooterListItem><FooterLink to="/contact">Contact Us</FooterLink></FooterListItem>
             </FooterList>
           </div>

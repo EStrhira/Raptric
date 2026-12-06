@@ -434,7 +434,7 @@ const Service: React.FC = () => {
                 <ContactInfo>
                   <strong>Phone:</strong> {BUSINESS_INFO.contact.phone}<br />
                   <strong>Email:</strong> {BUSINESS_INFO.contact.email}<br />
-                  <strong>Hours:</strong> {BUSINESS_INFO.hours.weekdays2}
+                  <strong>Service Hours:</strong> {BUSINESS_INFO.hours.weekdays2}
                 </ContactInfo>
                 
               </ContactCard>

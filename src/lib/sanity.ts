@@ -1,23 +1,28 @@
 import { createClient } from '@sanity/client'
 import { createImageUrlBuilder } from '@sanity/image-url'
 
-/**
- * Sanity client configuration
- * Uses CDN for production builds for better performance
- */
+const projectId = 'wtyitmmo'
+const dataset = 'production'
+const useLocalProxy = process.env.NODE_ENV === 'development' &&
+  ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+
 export const client = createClient({
-  projectId: 'wtyitmmo',
-  dataset: 'production',
+  projectId,
+  dataset,
   apiVersion: '2024-01-01',
-  useCdn: false, // Disable CDN for debugging CORS issues
-  perspective: 'published', // Only show published content
+  useCdn: false,
+  perspective: 'published',
+  ...(useLocalProxy && {
+    apiHost: `${window.location.origin}/__sanity`,
+    useProjectHostname: false,
+  }),
 })
 
 /**
  * Image URL builder using the new Sanity Image URL API
  * Replaces the deprecated imageUrlBuilder
  */
-const imageBuilder = createImageUrlBuilder(client)
+const imageBuilder = createImageUrlBuilder({ projectId, dataset })
 
 /**
  * Generates optimized image URLs for Sanity assets

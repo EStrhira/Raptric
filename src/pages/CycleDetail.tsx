@@ -2,8 +2,11 @@ import React, { useState, useEffect } from 'react'
 import styled from 'styled-components'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Container } from '../styles/GlobalStyles'
-import { client, Cycle, urlFor } from '../lib/sanity'
+import { client, Cycle, urlFor, buildImageUrl } from '../lib/sanity'
 import { Link } from 'react-router-dom'
+import { trackProducts } from '../utils/analytics'
+import SEO from '../components/SEO'
+import { productSeo } from '../lib/catalogSeo'
 import { addToCart } from '../utils/cart'
 import { useScrollToTop } from '../hooks/useScrollToTop'
 
@@ -11,55 +14,6 @@ const CycleDetailSection = styled.section`
   padding: 80px 0;
   background: #000000;
   min-height: 100vh;
-`
-
-const DetailBanner = styled.div`
-  background: linear-gradient(135deg, #00a652 0%, #008040 100%);
-  color: #ffffff;
-  padding: 2rem 0;
-  text-align: center;
-  margin-bottom: 3rem;
-`
-
-const BannerContent = styled.div`
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  
-  @media (max-width: 768px) {
-    flex-direction: column;
-    text-align: center;
-    gap: 1rem;
-  }
-`
-
-const BannerText = styled.div`
-  flex: 1;
-`
-
-const BannerTitle = styled.h2`
-  font-size: 2rem;
-  font-weight: 700;
-  margin-bottom: 0.5rem;
-  color: #ffffff;
-`
-
-const BannerSubtitle = styled.p`
-  font-size: 1.1rem;
-  opacity: 0.9;
-  margin: 0;
-`
-
-const BannerImage = styled.div`
-  font-size: 3rem;
-  opacity: 0.8;
-  
-  @media (max-width: 768px) {
-    font-size: 2rem;
-  }
 `
 
 const BackButton = styled.button`
@@ -615,15 +569,29 @@ const CycleDetail: React.FC = () => {
     setCurrentImageIndex(index)
   }
 
-  const getCurrentImage = () => {
+  const getCurrentImage = (width = 800) => {
     if (cycle?.images && cycle.images.length > 0) {
-      return urlFor(cycle.images[currentImageIndex]).url()
+      return buildImageUrl(cycle.images[currentImageIndex], { width, quality: 75, fit: "max" })
     }
     return ''
   }
 
+  useEffect(() => {
+    if (cycle) {
+      trackProducts('view_item', [{
+        id: cycle._id,
+        name: cycle.name,
+        category: 'Cycle',
+        price: cycle.discountPrice || cycle.price,
+        quantity: 1
+      }])
+    }
+  }, [cycle])
+
+  const isOutOfStock = cycle?.inStock === false
+
   const handleAddToCart = () => {
-    if (!cycle) return
+    if (!cycle || isOutOfStock) return
     
     // Check if color selection is required and not selected
     if (cycle.colors && cycle.colors.length > 0 && !selectedColor) {
@@ -641,6 +609,7 @@ const CycleDetail: React.FC = () => {
     }
     
     addToCart(cartItem)
+    trackProducts('add_to_cart', [{ ...cartItem, quantity: 1 }])
     setAddedToCart(true)
     
     setTimeout(() => {
@@ -663,6 +632,7 @@ const CycleDetail: React.FC = () => {
   if (error || !cycle) {
     return (
       <CycleDetailSection>
+        <SEO path="/404" title="Product Not Found" noindex />
         <Container>
           <BackButton onClick={() => navigate('/cycles')}>
             <i className="fas fa-arrow-left"></i>
@@ -678,18 +648,8 @@ const CycleDetail: React.FC = () => {
 
   return (
     <CycleDetailSection>
-      <DetailBanner>
-        <Container>
-          <BannerContent>
-            <BannerText>
-              <BannerTitle>🚴 {cycle.name}</BannerTitle>
-            </BannerText>
-            <BannerImage>
-              <i className="fas fa-bicycle"></i>
-            </BannerImage>
-          </BannerContent>
-        </Container>
-      </DetailBanner>
+      <SEO {...productSeo(`/cycle/${encodeURIComponent(cycle.slug.current)}`, cycle, (cycle.images?.[0] || cycle.image) ? buildImageUrl(cycle.images?.[0] || cycle.image, { width: 1200, quality: 80 }) : undefined)} ogType="product" />
+
       
       <Container>
         <BackButton onClick={() => navigate('/cycles')}>
@@ -705,17 +665,20 @@ const CycleDetail: React.FC = () => {
                   <>
                     <CarouselSlide $isActive={true}>
                       <img 
-                        src={getCurrentImage() || ''} 
+                        src={getCurrentImage() || ''}
+                        srcSet={[480, 800, 1200].map(width => `${getCurrentImage(width)} ${width}w`).join(', ')}
+                        sizes="(max-width: 768px) 92vw, 50vw"
+                        decoding="async" 
                         alt={cycle.name || 'Cycle image'} 
                       />
                     </CarouselSlide>
                     
                     {cycle.images.length > 1 && (
                       <>
-                        <CarouselButton direction="prev" onClick={goToPreviousImage}>
+                        <CarouselButton direction="prev" aria-label="Previous product image" onClick={goToPreviousImage}>
                           <i className="fas fa-chevron-left"></i>
                         </CarouselButton>
-                        <CarouselButton direction="next" onClick={goToNextImage}>
+                        <CarouselButton direction="next" aria-label="Next product image" onClick={goToNextImage}>
                           <i className="fas fa-chevron-right"></i>
                         </CarouselButton>
                         
@@ -723,6 +686,8 @@ const CycleDetail: React.FC = () => {
                           {cycle.images.map((_, index) => (
                             <Indicator
                               key={index}
+                              aria-label={`Show product image ${index + 1}`}
+                              aria-pressed={index === currentImageIndex}
                               isActive={index === currentImageIndex}
                               onClick={() => goToImage(index)}
                             />
@@ -762,16 +727,17 @@ const CycleDetail: React.FC = () => {
                   <span className="regular-price">₹{cycle.price}</span>
                 )}
               </div>
-              <div className="description">{cycle.description}</div>
+
 
               {cycle.colors && cycle.colors.length > 0 && (
                 <div className="colors">
                   <h3>🎨 Available Colors</h3>
                   <div className="colors-list">
                     {cycle.colors.map((color, index) => (
-                      <span 
+                      <button type="button"
                         key={index} 
                         className="color-chip"
+                        aria-pressed={selectedColor === color}
                         onClick={() => setSelectedColor(color)}
                         style={{
                           cursor: 'pointer',
@@ -780,7 +746,7 @@ const CycleDetail: React.FC = () => {
                         }}
                       >
                         {color}
-                      </span>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -792,10 +758,13 @@ const CycleDetail: React.FC = () => {
                 </SelectedColorDisplay>
               )}
 
-              <BuyButton onClick={handleAddToCart} disabled={addedToCart}>
+              <p role="status">{isOutOfStock ? 'Out of stock' : cycle.inStock === true ? 'In stock' : 'Availability varies'}</p>
+              <p><a href="/shipping-delivery">Delivery</a> · <a href="/cancellation-refund-replacement">Returns</a> · <a href="/pricing-policy">Pricing and taxes</a> · <a href="/warranty">Warranty</a></p>
+              <BuyButton onClick={handleAddToCart} disabled={isOutOfStock || addedToCart}>
                 <i className="fas fa-shopping-cart"></i>
-                {addedToCart ? 'Added to Cart!' : 'Add to Cart'}
+                {isOutOfStock ? 'Out of Stock' : addedToCart ? 'Added to Cart!' : 'Add to Cart'}
               </BuyButton>
+              <div className="description">{cycle.description}</div>
             </CycleInfo>
           </CycleHeader>
 
@@ -820,7 +789,7 @@ const CycleDetail: React.FC = () => {
                 <RelatedCard key={index}>
                   <RelatedImage>
                     {relatedCycle.images && relatedCycle.images.length > 0 ? (
-                      <img src={urlFor(relatedCycle.images[0]).height(300).url()} alt={relatedCycle.name} />
+                      <img loading="lazy" decoding="async" src={urlFor(relatedCycle.images[0]).height(300).url()} alt={relatedCycle.name} />
                     ) : (
                       <i className="fas fa-bicycle"></i>
                     )}

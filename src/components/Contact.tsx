@@ -332,7 +332,7 @@ const Contact: React.FC<ContactProps> = ({ contactInfo }) => {
                   <i className="fas fa-clock"></i>
                 </ContactIcon>
                 <ContactDetails>
-                  <h3>Working Hours</h3>
+                  <h3>Showroom Hours</h3>
                   <p>{contactInfo.workingHours}</p>
                 </ContactDetails>
               </ContactItem>

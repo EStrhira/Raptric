@@ -1,9 +1,7 @@
 import React from 'react'
-import SEO from '../components/SEO'
 import { useScrollToTop } from '../hooks/useScrollToTop'
-import styled, { createGlobalStyle } from 'styled-components'
+import styled from 'styled-components'
 import { Container } from '../styles/GlobalStyles'
-import BUSINESS_INFO from '../constants/businessInfo'
 
 const AboutSection = styled.section`
   padding: 0;
@@ -178,51 +176,23 @@ const About: React.FC = () => {
 
   return (
     <>
-      <SEO
-        title="About RAPTRIC - Premium Electric & Convertible Bicycles in Bangalore"
-        description="Learn about RAPTRIC - Bangalore's leading electric & convertible bicycle retailer. Our mission is to provide eco-friendly mobility solutions through premium e-bikes and convertible bicycles."
-        keywords="about raptric, electric bicycle company, bicycle retailer Bangalore, e-bike store, about electric bicycle, bicycle shop, about RAPTRIC, RAPTRIC mission, RAPTRIC story, RAPTRIC values, bicycle company Bangalore"
-        canonical="https://raptric.in/about"
-        ogImage="/images/og-about.jpg"
-        structuredData={{
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          "name": "RAPTRIC",
-          "url": "https://raptric.in/",
-          "description": "Premium electric bicycles and cycles retailer in Bangalore, offering eco-friendly mobility solutions.",
-          "address": {
-            "@type": "PostalAddress",
-            "streetAddress": "367, 10T Main, Vidyapeeta Main Road, Banashankari 3rd Stage, Banashankari 3rd Stage",
-            "addressLocality": "Banashankari",
-            "addressRegion": "Bengaluru",
-            "postalCode": "560085",
-            "addressCountry": "India"
-          },
-          "contactPoint": {
-            "@type": "ContactPoint",
-            "telephone": "+91 93802 76355",
-            "contactType": "customer service",
-            "email": "info.esthira@gmail.com",
-            "availableLanguage": ["English", "Hindi", "Kannada"]
-          }
-        }}
-      />
+
       <AboutSection>
         <Container>
           <AboutContainer>
             <AboutGrid>
               <AboutCard>
-                <AboutImage src="/images/about-hero.jpg" alt="RAPTRIC Store Front" />
+                <AboutImage src="/Banner1.png" alt="RAPTRIC bicycles" />
                 <AboutContent>
                   <AboutIcon>
                     <i className="fas fa-bicycle"></i>
                   </AboutIcon>
                   <AboutTitle>About RAPTRIC</AboutTitle>
                   <AboutDescription>
-                    RAPTRIC is Bangalore's premier destination for premium electric bicycles and traditional bicycles. Founded with a vision to revolutionize urban mobility, we combine cutting-edge technology with timeless design.
+                    RAPTRIC is a bicycle brand of eSthira Mobility Pvt. Ltd. We offer electric bicycles, convertible mechanical cycles and accessories at our Banashankari store in Bengaluru.
                   </AboutDescription>
                   <AboutContent>
-                    Since our inception in 2020, RAPTRIC has been at the forefront of the electric bicycle revolution in Bangalore. Our commitment to quality, innovation, and customer service has made us the trusted name for e-bikes and bicycles in the region.
+                    Visit us to compare models, take a test ride or discuss service for your bicycle.
                   </AboutContent>
                   <AboutButton href="/contact">
                     <i className="fas fa-arrow-right"></i>

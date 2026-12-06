@@ -199,28 +199,6 @@ const BlogExcerpt = styled.p`
   margin-bottom: 1.5rem;
 `
 
-const BlogButton = styled(Link)`
-  background: #00a652;
-  color: #ffffff;
-  padding: 0.75rem 1.5rem;
-  border-radius: 6px;
-  text-decoration: none;
-  font-weight: 600;
-  transition: all 0.3s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  justify-content: center;
-
-  &:hover {
-    background: #008040;
-    transform: translateY(-2px);
-  }
-
-  i {
-`
-
 const Blog: React.FC = () => {
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([])
   const [loading, setLoading] = useState(true)
@@ -264,7 +242,7 @@ const Blog: React.FC = () => {
           <BannerIcon>
             <i className="fas fa-blog"></i>
           </BannerIcon>
-          <BannerTitle>RAPTRIC Blog</BannerTitle>
+          <BannerTitle>Bicycle Buying &amp; Care Guides</BannerTitle>
           <BannerSubtitle>
             Stay updated with the latest news, tips, and stories from the RAPTRIC community. Discover insights about urban commuting and sustainable mobility.
           </BannerSubtitle>
@@ -273,12 +251,29 @@ const Blog: React.FC = () => {
 
       <Container>
         <BlogContainer>
-          <BlogHeader>
+          <section aria-label="Buying and maintenance guides">
+            <article>
+              <h2>Electric or convertible mechanical?</h2>
+              <p>Choose an electric bicycle if you want pedal assistance from day one. If you prefer to ride mechanically now, compare the convertible models and ask which parts and fitting are included in an upgrade. Check the product page because some mechanical models are non-convertible.</p>
+              <p><Link to="/ebikes">Compare electric bicycles</Link> · <Link to="/cycles">Compare mechanical cycles</Link></p>
+            </article>
+            <article>
+              <h2>What to check on a test ride</h2>
+              <p>Check that you can get on and off comfortably, reach the brake levers, and manage the bicycle at walking speed. On an e-bike, try the assist levels on a route that resembles your commute and ask how load, terrain, and assist affect range.</p>
+              <p><Link to="/contact?subject=test-ride#test-ride">Book a test ride</Link></p>
+            </article>
+            <article>
+              <h2>Care for your bicycle</h2>
+              <p>Check tire pressure and braking before rides. Use the manual for charging and care instructions specific to your model, and ask the service center about its maintenance schedule.</p>
+              <p><Link to="/manual">Read the manual</Link> · <Link to="/service">Find service support</Link></p>
+            </article>
+          </section>
+          {blogPosts.length > 0 && <BlogHeader>
             <BlogTitle>Latest Blog Posts</BlogTitle>
             <BlogSubtitle>
               Read about eBike maintenance, safety tips, and customer stories from the RAPTRIC team and community.
             </BlogSubtitle>
-          </BlogHeader>
+          </BlogHeader>}
 
           <BlogGrid>
             {blogPosts.map((post, index) => (
@@ -296,10 +291,7 @@ const Blog: React.FC = () => {
                   <BlogAuthor>{post.author}</BlogAuthor>
                 </BlogMeta>
                 <BlogExcerpt>{post.excerpt}</BlogExcerpt>
-                <BlogButton to={`/blog/${post.slug.current}`}>
-                  <i className="fas fa-arrow-right"></i>
-                  Read More
-                </BlogButton>
+                {post.content && <details><summary>Read more</summary><p>{post.content}</p></details>}
               </BlogCard>
             ))}
           </BlogGrid>

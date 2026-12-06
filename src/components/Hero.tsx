@@ -348,6 +348,7 @@ interface HeroProps {
 const Hero: React.FC<HeroProps> = ({ hero }) => {
   const [currentSlide, setCurrentSlide] = useState(0)
   const [progress, setProgress] = useState(0)
+  const [rotating, setRotating] = useState(false)
 
   // Default carousel slides - you can update these with your images later
   const carouselSlides: SlideData[] = [
@@ -358,7 +359,7 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
       primaryButtonText: 'Buy Now',
       primaryButtonLink: '/ebikes',
       secondaryButtonText: 'Book Test Ride',
-      secondaryButtonLink: '/contact',
+      secondaryButtonLink: '/contact?subject=test-ride#test-ride',
       imageUrl: '/Banner1.png'
     },
     {
@@ -380,30 +381,11 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
       secondaryButtonText: 'Learn More',
       secondaryButtonLink: '/why-ebikes',
       imageUrl: '/Banner3.jpg'
-    },
-    {
-      id: '4',
-      title: '🇮🇳 Independence Day Offer 🎊 Celebrate with RAPTRIC!',
-      subtitle: 'Special discounts on all RAPTRIC eBikes! Limited time offer with exclusive benefits and free accessories.',
-      primaryButtonText: 'Grab Offer',
-      primaryButtonLink: '/ebikes',
-      secondaryButtonText: 'Learn More',
-      secondaryButtonLink: '/contact',
-      imageUrl: '/Festive.png'
-    },
-    {
-      id: '5',
-      title: '🇮🇳 Independence Day Offer',
-      subtitle: 'Special discounts on the Z26 RAPTRIC eBike for limited period offer.',
-      primaryButtonText: 'Buy Now',
-      primaryButtonLink: '/ebike/raptric-z26-26-steel-step-through-electric-cycle',
-      secondaryButtonText: 'Contact Us',
-      secondaryButtonLink: '/contact',
-      imageUrl: '/Festive2.jpeg'
     }
   ]
 
   useEffect(() => {
+    if (!rotating) return
     const interval = setInterval(() => {
       setCurrentSlide((prevSlide) => {
         const nextSlide = prevSlide === carouselSlides.length - 1 ? 0 : prevSlide + 1
@@ -412,7 +394,7 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
     }, 5000) // Auto-rotate every 5 seconds
 
     return () => clearInterval(interval)
-  }, [carouselSlides.length])
+  }, [carouselSlides.length, rotating])
 
   useEffect(() => {
     // Update progress bar
@@ -427,10 +409,10 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
   const currentSlideData = carouselSlides[currentSlide]
 
   return (
-    <HeroSection>
+    <HeroSection aria-label="Featured bicycles" aria-roledescription="carousel" onMouseEnter={() => setRotating(false)} onFocusCapture={event => { if (event.target.id !== "slide-rotation") setRotating(false) }}>
       <CarouselContainer>
         {carouselSlides.map((slide, index) => (
-          <CarouselSlide key={slide.id} $active={index === currentSlide}>
+          <CarouselSlide aria-hidden={index !== currentSlide} key={slide.id} $active={index === currentSlide}>
             <CarouselImage $imageUrl={slide.imageUrl} />
           </CarouselSlide>
         ))}
@@ -452,9 +434,14 @@ const Hero: React.FC<HeroProps> = ({ hero }) => {
       </HeroContent>
 
       <CarouselIndicators>
+        <button id="slide-rotation" type="button" onClick={() => setRotating(value => !value)}>
+          {rotating ? 'Pause slides' : 'Play slides'}
+        </button>
         {carouselSlides.map((_, index) => (
           <Indicator
             key={index}
+            aria-label={`Show slide ${index + 1}`}
+            aria-pressed={index === currentSlide}
             $active={index === currentSlide}
             onClick={() => goToSlide(index)}
           />

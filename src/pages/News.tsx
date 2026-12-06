@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import styled from 'styled-components'
-import { Link } from 'react-router-dom'
-import { Container, SectionTitle } from '../styles/GlobalStyles'
+import { Container } from '../styles/GlobalStyles'
 import { client, NewsPost, urlFor } from '../lib/sanity'
 import { useScrollToTop } from '../hooks/useScrollToTop'
 
@@ -203,30 +202,6 @@ const NewsExcerpt = styled.p`
   margin-bottom: 1.5rem;
 `
 
-const NewsButton = styled(Link)`
-  background: #00a652;
-  color: #ffffff;
-  padding: 0.75rem 1.5rem;
-  border-radius: 6px;
-  text-decoration: none;
-  font-weight: 600;
-  transition: all 0.3s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  justify-content: center;
-
-  &:hover {
-    background: #008040;
-    transform: translateY(-2px);
-  }
-
-  i {
-    font-size: 1rem;
-  }
-`
-
 const News: React.FC = () => {
   const [newsArticles, setNewsArticles] = useState<NewsPost[]>([])
   const [loading, setLoading] = useState(true)
@@ -286,6 +261,7 @@ const News: React.FC = () => {
             </NewsSubtitle>
           </NewsHeader>
 
+          {newsArticles.length === 0 && <p>No announcements are currently published.</p>}
           <NewsGrid>
             {newsArticles.map((article, index) => (
               <NewsCard key={index}>
@@ -302,10 +278,7 @@ const News: React.FC = () => {
                   <NewsCategory>News</NewsCategory>
                 </NewsMeta>
                 <NewsExcerpt>{article.excerpt}</NewsExcerpt>
-                <NewsButton to={`/news/${article.slug.current}`}>
-                  <i className="fas fa-arrow-right"></i>
-                  Read More
-                </NewsButton>
+                {article.content && <details><summary>Read more</summary><p>{article.content}</p></details>}
               </NewsCard>
             ))}
           </NewsGrid>

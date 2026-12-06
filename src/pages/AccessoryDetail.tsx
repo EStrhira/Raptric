@@ -2,8 +2,11 @@ import React, { useState, useEffect } from 'react'
 import styled from 'styled-components'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Container } from '../styles/GlobalStyles'
-import { client, Accessory, urlFor } from '../lib/sanity'
+import { client, Accessory, urlFor, buildImageUrl } from '../lib/sanity'
 import { Link } from 'react-router-dom'
+import { trackProducts } from '../utils/analytics'
+import SEO from '../components/SEO'
+import { productSeo } from '../lib/catalogSeo'
 import { addToCart } from '../utils/cart'
 import { useScrollToTop } from '../hooks/useScrollToTop'
 
@@ -11,55 +14,6 @@ const AccessoryDetailSection = styled.section`
   padding: 80px 0;
   background: #000000;
   min-height: 100vh;
-`
-
-const DetailBanner = styled.div`
-  background: linear-gradient(135deg, #00a652 0%, #008040 100%);
-  color: #ffffff;
-  padding: 2rem 0;
-  text-align: center;
-  margin-bottom: 3rem;
-`
-
-const BannerContent = styled.div`
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  
-  @media (max-width: 768px) {
-    flex-direction: column;
-    text-align: center;
-    gap: 1rem;
-  }
-`
-
-const BannerText = styled.div`
-  flex: 1;
-`
-
-const BannerTitle = styled.h2`
-  font-size: 2rem;
-  font-weight: 700;
-  margin-bottom: 0.5rem;
-  color: #ffffff;
-`
-
-const BannerSubtitle = styled.p`
-  font-size: 1.1rem;
-  opacity: 0.9;
-  margin: 0;
-`
-
-const BannerImage = styled.div`
-  font-size: 3rem;
-  opacity: 0.8;
-  
-  @media (max-width: 768px) {
-    font-size: 2rem;
-  }
 `
 
 const BackButton = styled.button`
@@ -474,9 +428,9 @@ const AccessoryDetail: React.FC = () => {
     fetchAccessoryAndRelated()
   }, [slug])
 
-  const getCurrentImage = () => {
+  const getCurrentImage = (width = 800) => {
     if (accessory?.images && accessory.images.length > 0) {
-      return urlFor(accessory.images[currentImageIndex]).url()
+      return buildImageUrl(accessory.images[currentImageIndex], { width, quality: 75, fit: "max" })
     }
     return null
   }
@@ -497,18 +451,33 @@ const AccessoryDetail: React.FC = () => {
     setCurrentImageIndex(index)
   }
 
+  useEffect(() => {
+    if (accessory) {
+      trackProducts('view_item', [{
+        id: accessory._id,
+        name: accessory.name,
+        category: 'Accessory',
+        price: accessory.discountPrice || accessory.price,
+        quantity: 1
+      }])
+    }
+  }, [accessory])
+
+  const isOutOfStock = accessory?.inStock === false
+
   const handleAddToCart = () => {
-    if (!accessory) return
+    if (!accessory || isOutOfStock) return
     
     const cartItem = {
       id: accessory._id,
       name: accessory.name,
       category: 'Accessory',
-      price: accessory.price,
+      price: accessory.discountPrice || accessory.price,
       image: accessory.images && accessory.images.length > 0 ? urlFor(accessory.images[0]).url() : undefined
     }
     
     addToCart(cartItem)
+    trackProducts('add_to_cart', [{ ...cartItem, quantity: 1 }])
     setAddedToCart(true)
     
     setTimeout(() => {
@@ -531,6 +500,7 @@ const AccessoryDetail: React.FC = () => {
   if (error || !accessory) {
     return (
       <AccessoryDetailSection>
+        <SEO path="/404" title="Product Not Found" noindex />
         <Container>
           <BackButton onClick={() => navigate('/accessories')}>
             <i className="fas fa-arrow-left"></i>
@@ -546,19 +516,8 @@ const AccessoryDetail: React.FC = () => {
 
   return (
     <AccessoryDetailSection>
-      <DetailBanner>
-        <Container>
-          <BannerContent>
-            <BannerText>
-              <BannerTitle>🛍️ Premium Accessory</BannerTitle>
-              <BannerSubtitle>Quality accessories to enhance your ride</BannerSubtitle>
-            </BannerText>
-            <BannerImage>
-              <i className="fas fa-tools"></i>
-            </BannerImage>
-          </BannerContent>
-        </Container>
-      </DetailBanner>
+      <SEO {...productSeo(`/accessory/${encodeURIComponent(accessory.slug.current)}`, accessory, (accessory.images?.[0]) ? buildImageUrl(accessory.images?.[0], { width: 1200, quality: 80 }) : undefined)} ogType="product" />
+
       
       <Container>
         <BackButton onClick={() => navigate('/accessories')}>
@@ -574,17 +533,20 @@ const AccessoryDetail: React.FC = () => {
                   <>
                     <CarouselSlide $isActive={true}>
                       <img 
-                        src={getCurrentImage() || ''} 
+                        src={getCurrentImage() || ''}
+                        srcSet={[480, 800, 1200].map(width => `${getCurrentImage(width)} ${width}w`).join(', ')}
+                        sizes="(max-width: 768px) 92vw, 50vw"
+                        decoding="async" 
                         alt={accessory.name} 
                       />
                     </CarouselSlide>
                     
                     {accessory.images.length > 1 && (
                       <>
-                        <CarouselButton direction="prev" onClick={(e) => { e.preventDefault(); goToPreviousImage(); }}>
+                        <CarouselButton direction="prev" aria-label="Previous product image" onClick={(e) => { e.preventDefault(); goToPreviousImage(); }}>
                           <i className="fas fa-chevron-left"></i>
                         </CarouselButton>
-                        <CarouselButton direction="next" onClick={(e) => { e.preventDefault(); goToNextImage(); }}>
+                        <CarouselButton direction="next" aria-label="Next product image" onClick={(e) => { e.preventDefault(); goToNextImage(); }}>
                           <i className="fas fa-chevron-right"></i>
                         </CarouselButton>
                         
@@ -592,6 +554,8 @@ const AccessoryDetail: React.FC = () => {
                           {accessory.images.map((_, index) => (
                             <Indicator
                               key={index}
+                              aria-label={`Show product image ${index + 1}`}
+                              aria-pressed={index === currentImageIndex}
                               isActive={index === currentImageIndex}
                               onClick={(e) => { e.preventDefault(); goToImage(index); }}
                             />
@@ -614,13 +578,23 @@ const AccessoryDetail: React.FC = () => {
 
             <AccessoryInfo>
               <h1>{accessory.name}</h1>
-              <div className="price">₹{accessory.price}</div>
+              <div className="price">{accessory.discountPrice ? <><s>₹{accessory.price}</s> ₹{accessory.discountPrice}</> : <>₹{accessory.price}</>}</div>
+
+
+
+
+              
+              <p role="status">{isOutOfStock ? 'Out of stock' : accessory.inStock === true ? 'In stock' : 'Availability varies'}</p>
+              <p><a href="/shipping-delivery">Delivery</a> · <a href="/cancellation-refund-replacement">Returns</a> · <a href="/pricing-policy">Pricing and taxes</a></p>
+              <BuyButton onClick={handleAddToCart} disabled={isOutOfStock || addedToCart}>
+                <i className="fas fa-shopping-cart"></i>
+                {isOutOfStock ? 'Out of Stock' : addedToCart ? 'Added to Cart!' : 'Add to Cart'}
+              </BuyButton>
               <div className="description">
                 {accessory.description?.split('\n\n').map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
                 ))}
               </div>
-
               {accessory.features && accessory.features.length > 0 && (
                 <div className="features">
                   {accessory.features.map((featureItem, index) => (
@@ -630,12 +604,6 @@ const AccessoryDetail: React.FC = () => {
                   ))}
                 </div>
               )}
-
-              
-              <BuyButton onClick={handleAddToCart} disabled={addedToCart}>
-                <i className="fas fa-shopping-cart"></i>
-                {addedToCart ? 'Added to Cart!' : 'Add to Cart'}
-              </BuyButton>
             </AccessoryInfo>
           </AccessoryHeader>
         </AccessoryContainer>
@@ -652,7 +620,7 @@ const AccessoryDetail: React.FC = () => {
                     {relatedAccessory.images && relatedAccessory.images.length > 0 ? (
                       (() => {
                         try {
-                          return <img src={urlFor(relatedAccessory.images[0]).height(300).url()} alt={relatedAccessory.name} />
+                          return <img loading="lazy" decoding="async" src={urlFor(relatedAccessory.images[0]).height(300).url()} alt={relatedAccessory.name} />
                         } catch (error) {
                           console.warn('Related image error:', error)
                           return <img src={relatedAccessory.images[0].url} alt={relatedAccessory.name} />

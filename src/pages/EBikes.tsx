@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import styled from 'styled-components'
-import { Container, SectionTitle } from '../styles/GlobalStyles'
+import { Container } from '../styles/GlobalStyles'
 import { client, urlFor, EBike } from '../lib/sanity'
 import { useScrollToTop } from '../hooks/useScrollToTop'
 import { Link } from 'react-router-dom'
-import SEO from '../components/SEO'
 
 const EbikesSection = styled.section`
   padding: 0;
@@ -387,29 +386,21 @@ const Ebikes: React.FC<EbikesProps> = () => {
         setLoading(true)
         setError(null)
         
-        console.log('🔍 Starting Sanity fetch for eBikes...')
-        console.log('📋 Project ID:', 'wtyitmmo')
-        console.log('🌐 API Version:', '2024-01-01')
-        console.log('📦 Dataset:', 'production')
-        
         const query = `*[_type == "ebike"] | order(price asc) {
           _id,
           name,
           slug,
           price,
           discountPrice,
+          inStock,
           shortDescription,
           colors,
           image,
           images
         }`
         
-        console.log('📝 Query:', query)
-        
-        const result = await (client as any).fetch(query)
-        console.log('✅ Sanity fetch successful:', result.length, 'eBikes found')
-        console.log('📊 Data sample:', result.slice(0, 2))
-        
+        const result = await client.fetch<EBike[]>(query)
+
         if (!result || result.length === 0) {
           console.warn('⚠️ No eBikes found in Sanity')
           setError('No eBikes available at the moment')
@@ -417,27 +408,8 @@ const Ebikes: React.FC<EbikesProps> = () => {
           setEbikes(result)
         }
       } catch (err) {
-        console.error('❌ Sanity fetch error details:', {
-          error: err,
-          message: err instanceof Error ? err.message : 'Unknown error',
-          stack: err instanceof Error ? err.stack : 'No stack trace',
-          name: err instanceof Error ? err.name : 'Unknown error type'
-        })
-        
-        // Check for specific error types
-        if (err instanceof Error) {
-          if (err.message.includes('CORS')) {
-            setError('CORS error: Unable to connect to Sanity. Please check configuration.')
-          } else if (err.message.includes('403') || err.message.includes('Forbidden')) {
-            setError('Access denied: Please check Sanity project credentials.')
-          } else if (err.message.includes('404')) {
-            setError('Sanity project not found. Please check project ID.')
-          } else {
-            setError(`Failed to load e-bikes: ${err.message}`)
-          }
-        } else {
-          setError('Failed to load e-bikes due to unknown error')
-        }
+        console.error('Failed to load the e-bike catalog:', err)
+        setError('The e-bike catalog is temporarily unavailable. Please try again.')
       } finally {
         setLoading(false)
       }
@@ -476,6 +448,7 @@ const Ebikes: React.FC<EbikesProps> = () => {
               </BannerIcon>
               <BannerTitle>Error</BannerTitle>
               <BannerSubtitle>{error}</BannerSubtitle>
+              <button type="button" onClick={() => window.location.reload()}>Try again</button>
             </BannerContent>
           </BannerSection>
         </Container>
@@ -485,52 +458,7 @@ const Ebikes: React.FC<EbikesProps> = () => {
 
   return (
     <>
-      <SEO
-        title="Premium Electric Bicycles (e-Bikes) in Bangalore | RAPTRIC"
-        description="Explore our premium collection of electric bicycles with cutting-edge technology. Shop high-performance e-bikes from top brands with advanced features like BLDC hub motors, lithium-ion batteries, and smart connectivity."
-        keywords="electric bicycle, e-bike, electric cycle, Bangalore, premium e-bike, electric bike, eco-friendly transport, sustainable mobility, electric bicycle Bangalore, e-bike store, electric cycle price, best e-bike, electric bike India, e-bike brand, electric bicycle shop, best e-bike under 50000, electric bicycle review"
-        canonical="https://raptric.in/ebikes"
-        ogImage="/images/og-ebikes.jpg"
-        structuredData={{
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          "name": "RAPTRIC",
-          "url": "https://raptric.in/ebikes",
-          "description": "Premium electric bicycles and cycles in Bangalore. Experience the future of commuting with cutting-edge e-bikes and traditional bicycles.",
-          "potentialAction": {
-            "@type": "ReadAction",
-            "target": "https://raptric.in/ebikes",
-            "name": "Explore Our Electric Bicycles"
-          },
-          "mainEntity": {
-            "@type": "Organization",
-            "name": "RAPTRIC",
-            "url": "https://raptric.in",
-            "logo": "https://raptric.in/logo.png",
-            "description": "Premium electric bicycles and cycles retailer in Bangalore, offering eco-friendly mobility solutions.",
-            "address": {
-              "@type": "PostalAddress",
-              "streetAddress": "367, 10T Main, Vidyapeeta Main Road, Banashankari 3rd Stage",
-              "addressLocality": "Banashankari",
-              "addressRegion": "Bengaluru",
-              "postalCode": "560085",
-              "addressCountry": "India"
-            },
-            "contactPoint": {
-              "@type": "ContactPoint",
-              "telephone": "+91 93802 76355",
-              "contactType": "customer service",
-              "email": "info.esthira@gmail.com",
-              "availableLanguage": ["English", "Hindi", "Kannada"]
-            },
-            "sameAs": [
-              "https://www.facebook.com/esthira",
-              "https://www.instagram.com/esthira",
-              "https://www.twitter.com/esthira"
-            ]
-          }
-        }}
-      />
+
       <EbikesSection>
         <Container>
           <BannerSection>
@@ -559,8 +487,8 @@ const Ebikes: React.FC<EbikesProps> = () => {
                   <EbikeImage>
                     {ebike.images && ebike.images.length > 0 ? (
                       <img 
-                        src={urlFor(ebike.images[0]).url()} 
-                        alt={ebike.name} 
+                        src={urlFor(ebike.images[0]).width(480).auto("format").url()} 
+                        alt={ebike.name} loading="lazy" decoding="async" 
                       />
                     ) : (
                       <div style={{
@@ -583,6 +511,7 @@ const Ebikes: React.FC<EbikesProps> = () => {
                   </EbikeImage>
                   <EbikeInfo>
                     <EbikeName>{ebike.name}</EbikeName>
+                    <p>{ebike.inStock === false ? "Out of stock" : ebike.inStock === true ? "In stock" : "Availability varies"}</p>
                     <EbikePrice>
                       {ebike.discountPrice ? (
                         <>

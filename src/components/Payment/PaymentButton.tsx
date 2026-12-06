@@ -1,9 +1,13 @@
 import React, { useState } from 'react'
 import styled from 'styled-components'
-import RazorpayService, { PaymentOptions } from '../../services/RazorpayService'
+import RazorpayService, { CheckoutAddresses, VerifiedOrder } from '../../services/RazorpayService'
+import type { CartItem } from '../../utils/cart'
 
 interface PaymentButtonProps {
   amount: number
+  items: CartItem[]
+  addresses: CheckoutAddresses
+  getToken: () => Promise<string>
   productName: string
   productDescription?: string
   customerInfo?: {
@@ -11,7 +15,7 @@ interface PaymentButtonProps {
     email?: string
     contact?: string
   }
-  onSuccess?: (response: any) => void
+  onSuccess?: (response: VerifiedOrder) => void | Promise<void>
   onFailure?: (error: any) => void
   disabled?: boolean
   children?: React.ReactNode
@@ -106,6 +110,9 @@ const LoadingSpinner = styled.div`
 
 const PaymentButton: React.FC<PaymentButtonProps> = ({
   amount,
+  items,
+  addresses,
+  getToken,
   productName,
   productDescription,
   customerInfo,
@@ -118,91 +125,27 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
 }) => {
   const [isLoading, setIsLoading] = useState(false)
 
-  console.log('🔧 PaymentButton initialized with props:', {
-    amount,
-    amountInRupees: amount,
-    amountInPaise: Math.round(amount * 100),
-    productName,
-    customerInfo,
-    hasOnSuccess: !!onSuccess,
-    hasOnFailure: !!onFailure,
-    variant,
-    size,
-    disabled
-  })
-
   const handlePayment = async () => {
-    console.log('🚀 PaymentButton handlePayment called')
-    if (isLoading || disabled) {
-      console.log('❌ Payment blocked - loading:', isLoading, 'disabled:', disabled)
-      return
-    }
-
+    if (isLoading || disabled) return
     setIsLoading(true)
-    console.log('⏳ Payment started...')
 
     try {
-      const razorpayService = RazorpayService.getInstance()
-
-      // Create order (optional - you can skip this and use direct payment)
-      let orderId: string | undefined
-      try {
-        const orderResponse = await razorpayService.createOrder(amount)
-        orderId = orderResponse.id
-      } catch (error) {
-        console.warn('Order creation failed, proceeding without order:', error)
-        // Continue without order - Razorpay will handle it
-      }
-
-      const paymentOptions: PaymentOptions = {
-        amount,
-        name: 'eSthira',
+      const service = RazorpayService.getInstance()
+      const order = await service.createOrder(items, amount, addresses, await getToken())
+      const response = await service.openPaymentModal({
+        name: 'RAPTRIC',
         description: productDescription || productName,
-        prefill: customerInfo,
-        order_id: orderId,
-        theme: {
-          color: '#00a652'
-        },
-        modal: {
-          ondismiss: () => {
-            setIsLoading(false)
-            if (onFailure) {
-              onFailure(new Error('Payment cancelled by user'))
-            }
-          }
-        }
-      }
-
-      const response = await razorpayService.openPaymentModal(paymentOptions)
-
-      // Verify payment (optional)
-      const isVerified = await razorpayService.verifyPayment(
+        prefill: customerInfo
+      }, order)
+      const confirmed = await service.verifyPayment(
         response.razorpay_payment_id,
-        response.razorpay_order_id || orderId || '',
-        response.razorpay_signature
+        order.id,
+        response.razorpay_signature,
+        await getToken()
       )
-
-      if (isVerified) {
-        console.log('🎉 Payment verified successfully!', response)
-        if (onSuccess) {
-          console.log('📞 Calling onSuccess callback...')
-          onSuccess({
-            ...response,
-            verified: true,
-            amount,
-            productName
-          })
-        }
-      } else {
-        console.error('❌ Payment verification failed')
-        throw new Error('Payment verification failed')
-      }
-
+      await onSuccess?.(confirmed)
     } catch (error) {
-      console.error('Payment error:', error)
-      if (onFailure) {
-        onFailure(error)
-      }
+      onFailure?.(error)
     } finally {
       setIsLoading(false)
     }
@@ -210,6 +153,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
 
   return (
     <PaymentButtonStyled
+      type="button"
       onClick={handlePayment}
       disabled={disabled || isLoading}
       $variant={variant}

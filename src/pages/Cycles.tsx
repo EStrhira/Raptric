@@ -4,7 +4,6 @@ import { Container, SectionTitle } from '../styles/GlobalStyles'
 import { client, Cycle, urlFor } from '../lib/sanity'
 import { Link } from 'react-router-dom'
 import { useScrollToTop } from '../hooks/useScrollToTop'
-import SEO from '../components/SEO'
 
 const CyclesSection = styled.section`
   padding: 0;
@@ -390,6 +389,7 @@ const Cycles: React.FC<CyclesProps> = () => {
           slug,
           price,
           discountPrice,
+          inStock,
           shortDescription,
           colors,
           image,
@@ -447,52 +447,7 @@ const Cycles: React.FC<CyclesProps> = () => {
 
   return (
     <>
-      <SEO
-        title="Premium Electric & Convertible Bicycles in Bangalore | RAPTRIC"
-        description="Explore our premium collection of traditional bicycles and cycles. High-quality bikes designed for performance, comfort, and style. Visit our Bangalore store today!"
-        keywords="bicycle, cycle, premium bicycle, Bangalore, road bike, mountain bike, hybrid bicycle, best bicycle in Bangalore, bicycle shop, cycle price, quality bicycle, bicycle brand, cycling Bangalore, bike store, sports bicycle"
-        canonical="https://raptric.in/cycles"
-        ogImage="/images/og-cycles.jpg"
-        structuredData={{
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          "name": "RAPTRIC",
-          "url": "https://raptric.in/ebikes",
-          "description": "Premium bicycles and cycles in Bangalore. Experience the future of commuting with cutting-edge bicycles and traditional cycles.",
-          "potentialAction": {
-            "@type": "ReadAction",
-            "target": "https://raptric.in/ebikes",
-            "name": "Explore Our Bicycles"
-          },
-          "mainEntity": {
-            "@type": "Organization",
-            "name": "RAPTRIC",
-            "url": "https://raptric.in",
-            "logo": "https://raptric.in/logo.png",
-            "description": "Premium electric bicycles and cycles retailer in Bangalore, offering eco-friendly mobility solutions.",
-            "address": {
-              "@type": "PostalAddress",
-              "streetAddress": "367, 10T Main, Vidyapeeta Main Road, Banashankari 3rd Stage",
-              "addressLocality": "Banashankari",
-              "addressRegion": "Bengaluru",
-              "postalCode": "560085",
-              "addressCountry": "India"
-            },
-            "contactPoint": {
-              "@type": "ContactPoint",
-              "telephone": "+91 93802 76355",
-              "contactType": "customer service",
-              "email": "info.esthira@gmail.com",
-              "availableLanguage": ["English", "Hindi", "Kannada"]
-            },
-            "sameAs": [
-              "https://www.facebook.com/esthira",
-              "https://www.instagram.com/esthira",
-              "https://www.twitter.com/esthira"
-            ]
-          }
-        }}
-      />
+
       <CyclesSection>
         <Container>
           <BannerSection>
@@ -521,8 +476,8 @@ const Cycles: React.FC<CyclesProps> = () => {
                   <CycleImage>
                     {cycle.images && cycle.images.length > 0 ? (
                       <img 
-                        src={urlFor(cycle.images[0]).url()} 
-                        alt={cycle.name} 
+                        src={urlFor(cycle.images[0]).width(480).auto("format").url()} 
+                        alt={cycle.name} loading="lazy" decoding="async" 
                       />
                     ) : (
                       <div style={{
@@ -545,6 +500,7 @@ const Cycles: React.FC<CyclesProps> = () => {
                   </CycleImage>
                   <CycleInfo>
                     <CycleName>{cycle.name}</CycleName>
+                    <p>{cycle.inStock === false ? "Out of stock" : cycle.inStock === true ? "In stock" : "Availability varies"}</p>
                     <CyclePrice>
                       {cycle.discountPrice ? (
                         <>

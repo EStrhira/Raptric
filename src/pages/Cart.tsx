@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react'
 import styled from 'styled-components'
 import { Link, useNavigate } from 'react-router-dom'
 import { Container } from '../styles/GlobalStyles'
-import { getCart, removeFromCart } from '../utils/cart'
+import { trackProducts } from '../utils/analytics'
+import { CartItem, cartLineKey, getCart, getCartTotal, removeFromCart, updateQuantity } from '../utils/cart'
 import { useScrollToTop } from '../hooks/useScrollToTop'
 
 const CartSection = styled.section`
@@ -338,7 +339,7 @@ const ShopNowButton = styled(Link)`
 `
 
 const Cart: React.FC = () => {
-  const [cartItems, setCartItems] = useState<any[]>([])
+  const [cartItems, setCartItems] = useState<CartItem[]>([])
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
 
@@ -358,37 +359,12 @@ const Cart: React.FC = () => {
     }
 
     loadCart()
+    window.addEventListener('storage', loadCart)
+    return () => window.removeEventListener('storage', loadCart)
   }, [])
 
-  const updateQuantity = (id: string, newQuantity: number) => {
-    if (newQuantity < 1) return
-    
-    setCartItems(prevItems => {
-      const updatedItems = prevItems.map(item =>
-        item.id === id ? { ...item, quantity: newQuantity } : item
-      )
-      localStorage.setItem('esthira-cart', JSON.stringify(updatedItems))
-      return updatedItems
-    })
-  }
-
-  const removeItem = (id: string) => {
-    removeFromCart(id)
-    setCartItems(prevItems => {
-      const updatedItems = prevItems.filter(item => item.id !== id)
-      localStorage.setItem('esthira-cart', JSON.stringify(updatedItems))
-      return updatedItems
-    })
-  }
-
-  const calculateSubtotal = () => {
-    return cartItems.reduce((total, item) => {
-      const price = parseFloat(item.price.replace(/[^\d.]/g, ''))
-      return total + (price * item.quantity)
-    }, 0)
-  }
-
   const handleCheckout = () => {
+    trackProducts('begin_checkout', cartItems)
     navigate('/checkout')
   }
 
@@ -445,7 +421,7 @@ const Cart: React.FC = () => {
             <CartContent>
               <CartItems>
                 {cartItems.map((item) => (
-                  <CartItemStyled key={item.id}>
+                  <CartItemStyled key={cartLineKey(item)}>
                     <ItemImage>
                       {item.image ? (
                         <img src={item.image} alt={item.name} />
@@ -463,17 +439,17 @@ const Cart: React.FC = () => {
                         </SelectedColorDisplay>
                       )}
                       <QuantityControls>
-                        <QuantityButton onClick={() => updateQuantity(item.id, item.quantity - 1)}>
+                        <QuantityButton aria-label={`Decrease quantity of ${item.name}`} disabled={item.quantity <= 1} onClick={() => setCartItems(updateQuantity(cartLineKey(item), item.quantity - 1))}>
                           <i className="fas fa-minus"></i>
                         </QuantityButton>
                         <QuantityDisplay>{item.quantity}</QuantityDisplay>
-                        <QuantityButton onClick={() => updateQuantity(item.id, item.quantity + 1)}>
+                        <QuantityButton aria-label={`Increase quantity of ${item.name}`} onClick={() => setCartItems(updateQuantity(cartLineKey(item), item.quantity + 1))}>
                           <i className="fas fa-plus"></i>
                         </QuantityButton>
                       </QuantityControls>
                     </ItemDetails>
                     <ItemActions>
-                      <RemoveButton onClick={() => removeItem(item.id)}>
+                      <RemoveButton aria-label={`Remove ${item.name} from cart`} onClick={() => setCartItems(removeFromCart(cartLineKey(item)))}>
                         <i className="fas fa-trash"></i>
                       </RemoveButton>
                     </ItemActions>
@@ -485,13 +461,13 @@ const Cart: React.FC = () => {
                 <h3>💳 Order Summary</h3>
                 <SummaryRow>
                   <span>Subtotal:</span>
-                  <span>₹{calculateSubtotal().toFixed(2)}</span>
+                  <span>₹{getCartTotal(cartItems).toFixed(2)}</span>
                 </SummaryRow>
                 
                 <SummaryDivider />
                 <SummaryTotal>
                   <span>Total:</span>
-                  <span>₹{calculateSubtotal().toFixed(2)}</span>
+                  <span>₹{getCartTotal(cartItems).toFixed(2)}</span>
                 </SummaryTotal>
                 <CheckoutButton onClick={handleCheckout}>
                   🛍️ Proceed to Checkout

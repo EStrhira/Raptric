@@ -184,7 +184,10 @@ const DropdownLink = styled(Link)`
   }
 `
 
-const Hamburger = styled.div<{ $isOpen: boolean }>`
+const Hamburger = styled.button<{ $isOpen: boolean }>`
+  background: transparent;
+  border: 0;
+  padding: 8px;
   display: none;
   flex-direction: column;
   cursor: pointer;
@@ -475,7 +478,7 @@ const Header: React.FC = () => {
               )}
             </NavItem>
             <NavItem>
-              <CartIcon to="/cart" onClick={closeMenu}>
+              <CartIcon aria-label="Shopping cart" to="/cart" onClick={closeMenu}>
                 <i className="fas fa-shopping-cart"></i>
                 {cartCount > 0 && <CartBadge>{cartCount}</CartBadge>}
               </CartIcon>
@@ -483,7 +486,7 @@ const Header: React.FC = () => {
             
           </NavMenu>
           </NavMenuContainer>
-          <Hamburger $isOpen={isMenuOpen} onClick={toggleMenu}>
+          <Hamburger type="button" aria-label={isMenuOpen ? "Close navigation" : "Open navigation"} aria-expanded={isMenuOpen} $isOpen={isMenuOpen} onClick={toggleMenu}>
             <span></span>
             <span></span>
             <span></span>

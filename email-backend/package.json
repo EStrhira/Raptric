@@ -2,7 +2,7 @@
   "name": "esthira-email-backend",
   "version": "1.0.0",
   "description": "Serverless email backend for eSthira Electric Bikes",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",

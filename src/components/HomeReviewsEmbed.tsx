@@ -22,7 +22,7 @@ const HomeReviewsEmbed: React.FC<{
 }> = ({ 
   placeId = "ChIJj5LfjWY_rjsRNwXTAKGD4S4",
   title = "Real Riders. Real Experiences.",
-  subtitle = "See what our customers are saying about their eSthira experience"
+  subtitle = "Read RAPTRIC customer reviews on Google"
 }) => {
   return (
     <ReviewsWrapper>
@@ -30,9 +30,9 @@ const HomeReviewsEmbed: React.FC<{
         placeId={placeId}
         title={title}
         subtitle={subtitle}
-        rating={4.9}
-        reviewCount={50}
-        showTestimonial={true}
+
+
+
       />
     </ReviewsWrapper>
   );

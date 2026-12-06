@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react'
 import styled from 'styled-components'
 import { Container, SectionTitle } from '../styles/GlobalStyles'
 import { useScrollToTop } from '../hooks/useScrollToTop'
-import SEO from '../components/SEO'
 
 const RetailersSection = styled.section`
   padding: 0;
@@ -437,41 +436,7 @@ const Retailers: React.FC = () => {
 
   return (
     <>
-      <SEO
-        title="Authorized RAPTRIC Retailers in Bangalore | Find Nearest Store"
-        description="Find authorized RAPTRIC eBike and cycle retailers in Bangalore. Locate our nearest store for test rides, purchases, and after-sales service across Basaveshwaranagar, Indiranagar, Koramangala and more."
-        keywords="RAPTRIC retailers, eBike stores Bangalore, cycle shops Bengaluru, electric bicycle dealers, RAPTRIC showroom, eBike test ride, cycle store near me, RAPTRIC authorized dealer"
-        canonical="https://raptric.in/retailers"
-        ogImage="/Banner3.jpg"
-        structuredData={{
-          "@context": "https://schema.org",
-          "@type": "WebPage",
-          "name": "RAPTRIC Authorized Retailers",
-          "description": "Find authorized RAPTRIC eBike and cycle retailers in Bangalore",
-          "url": "https://raptric.in/retailers",
-          "mainEntity": {
-            "@type": "Organization",
-            "name": "RAPTRIC",
-            "url": "https://raptric.in",
-            "description": "Premium electric bicycles and cycles retailer in Bangalore",
-            "address": {
-              "@type": "PostalAddress",
-              "streetAddress": "367, 10T Main, Vidyapeeta Main Road, Banashankari 3rd Stage",
-              "addressLocality": "Banashankari",
-              "addressRegion": "Bengaluru",
-              "postalCode": "560085",
-              "addressCountry": "India"
-            },
-            "contactPoint": {
-              "@type": "ContactPoint",
-              "telephone": "+91 93802 76355",
-              "contactType": "customer service",
-              "email": "info.esthira@gmail.com",
-              "availableLanguage": ["English", "Hindi", "Kannada"]
-            }
-          }
-        }}
-      />
+
       <RetailersSection>
         <Container>
           <BannerSection>
@@ -481,7 +446,7 @@ const Retailers: React.FC = () => {
               </BannerIcon>
               <BannerTitle>Our Authorized Retailers</BannerTitle>
               <BannerSubtitle>
-                Find RAPTRIC authorized retailers across Bangalore for test rides, purchases, and after-sales service
+                Visit the RAPTRIC store in Banashankari for test rides, purchases, and after-sales service
               </BannerSubtitle>
             </BannerContent>
           </BannerSection>

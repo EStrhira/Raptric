@@ -36,7 +36,6 @@ export const BUSINESS_INFO = {
     },
     razorpay: {
       apiKey: process.env.REACT_APP_RAZORPAY_API_KEY || 'rzp_live_SWADqU4LI1kctL', // Use live API key for both dev and prod
-      secret: process.env.REACT_APP_RAZORPAY_SECRET || 'u32aiccuZrWg1g5bALWxoL6I' // Use live API secret
     }
   }
 }

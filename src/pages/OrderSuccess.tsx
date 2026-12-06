@@ -326,7 +326,6 @@ const OrderSuccess: React.FC = () => {
   }
 
   const paymentSuccess = state.lastPayment
-  console.log('Payment success data:', paymentSuccess)
 
   // Generate order number from payment timestamp or use the one from payment data
   const orderNumber = paymentSuccess.orderNumber || 

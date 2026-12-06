@@ -1,8 +1,8 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import { Container, SectionTitle } from '../styles/GlobalStyles'
 import { useScrollToTop } from '../hooks/useScrollToTop'
-import SEO from '../components/SEO'
+import { trackTestRide } from '../utils/analytics'
 import BUSINESS_INFO from '../constants/businessInfo'
 
 interface ContactFormData {
@@ -487,14 +487,19 @@ interface ContactProps {}
 const Contact: React.FC<ContactProps> = () => {
   useScrollToTop()
 
+  const isTestRide = new URLSearchParams(window.location.search).get('subject') === 'test-ride'
   const [formData, setFormData] = useState<ContactFormData>({
     name: '',
     email: '',
-    subject: '',
+    subject: isTestRide ? 'Test Ride' : '',
     message: ''
   })
   const [loading, setLoading] = useState(false)
   const [response, setResponse] = useState<ContactResponse | null>(null)
+
+  useEffect(() => {
+    if (isTestRide) document.getElementById('test-ride')?.scrollIntoView({ block: 'start' })
+  }, [isTestRide])
 
   const validateForm = (): boolean => {
     if (!formData.name.trim()) {
@@ -544,6 +549,7 @@ const Contact: React.FC<ContactProps> = () => {
       
       if (response.ok && data.success) {
         setResponse({ success: true, message: 'Your message has been sent successfully!' })
+        if (formData.subject.trim().toLowerCase() === 'test ride') trackTestRide()
         setFormData({ name: '', email: '', subject: '', message: '' })
       } else {
         setResponse({ success: false, error: data.error || 'Failed to send message' })
@@ -565,42 +571,7 @@ const Contact: React.FC<ContactProps> = () => {
 
   return (
     <>
-      <SEO
-        title="Contact Us - RAPTRIC Electric & Convertible Bicycles"
-        description="Get in touch with RAPTRIC for electric & convertible bicycle inquiries, support, and feedback. Visit our Bangalore store or contact us via phone and email."
-        keywords="contact e-bike, electric bicycle support, e-bike service Bangalore, electric cycle contact, raptric phone, electric bike repair, e-bike warranty, e-bike test drive, Bangalore e-bike store"
-        canonical="https://raptric.in/contact"
-        ogImage="/images/og-contact.jpg"
-        structuredData={{
-          "@context": "https://schema.org",
-          "@type": "ContactPage",
-          "name": "Contact RAPTRIC",
-          "url": "https://raptric.in/contact",
-          "description": "Contact RAPTRIC for electric bicycle inquiries, support, and feedback in Bangalore.",
-          "mainEntity": {
-            "@type": "Organization",
-            "name": "RAPTRIC",
-            "url": "https://raptric.in",
-            "logo": "https://raptric.in/logo.png",
-            "description": "Premium electric bicycles and cycles retailer in Bangalore, offering eco-friendly mobility solutions.",
-            "address": {
-              "@type": "PostalAddress",
-              "streetAddress": "367, 10T Main, Vidyapeeta Main Road, Banashankari 3rd Stage",
-              "addressLocality": "Banashankari",
-              "addressRegion": "Bengaluru",
-              "postalCode": "560085",
-              "addressCountry": "India"
-            },
-            "contactPoint": {
-              "@type": "ContactPoint",
-              "telephone": "+91 93802 76355",
-              "contactType": "customer service",
-              "email": "info.esthira@gmail.com",
-              "availableLanguage": ["English", "Hindi", "Kannada"]
-            }
-          }
-        }}
-      />
+
       <ContactSection>
         <Container>
           <BannerSection>
@@ -677,7 +648,7 @@ const Contact: React.FC<ContactProps> = () => {
               </div>
 
               <div>
-            <ContactForm onSubmit={handleSubmit}>
+            <ContactForm id="test-ride" onSubmit={handleSubmit}>
               {response && (
                 <ResponseMessage $type={response.success ? 'success' : 'error'}>
                   {response.success ? response.message : response.error}

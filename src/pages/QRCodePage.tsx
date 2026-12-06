@@ -1,6 +1,5 @@
 import React from 'react'
 import styled, { createGlobalStyle } from 'styled-components'
-import SEO from '../components/SEO'
 import { useScrollToTop } from '../hooks/useScrollToTop'
 import BUSINESS_INFO from '../constants/businessInfo'
 
@@ -187,22 +186,10 @@ const Footer = styled.div`
 const QRCodePage: React.FC = () => {
   useScrollToTop()
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    "name": "RAPTRIC - Quick Access",
-    "description": "Quick access to user manuals, warranty registration, customer support, and more for RAPTRIC e-bikes",
-    "url": "https://raptric.in/raptric"
-  }
-
   return (
     <>
       <GlobalOverride />
-      <SEO 
-        title="RAPTRIC - Quick Access"
-        description="Quick access to user manuals, warranty registration, customer support, and more for RAPTRIC e-bikes"
-        structuredData={structuredData}
-      />
+
       <PageContainer>
         <ContentWrapper>
           <LogoSection>
